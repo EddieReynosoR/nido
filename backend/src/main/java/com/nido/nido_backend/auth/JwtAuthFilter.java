@@ -91,6 +91,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 "Bearer error=\"" + error + "\", error_description=\"" + description + "\"");
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.getWriter().write("""
-            {"error":"%s","message":"%s"}""".formatted(error, description));
+            {"error":"%s","error_description":"%s"}""".formatted(error, description));
     }
 }
