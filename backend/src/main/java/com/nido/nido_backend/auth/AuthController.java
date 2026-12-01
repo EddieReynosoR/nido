@@ -62,10 +62,9 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<?> logout(
-            @CookieValue(value = "refreshToken") String refreshToken
+            @CookieValue(value = "refreshToken", required = false) String refreshToken
     ) {
         refreshTokenService.deleteToken(refreshToken);
-
         ResponseCookie cookie = cookieUtils.deleteRefreshToken();
 
         return ResponseEntity.noContent()

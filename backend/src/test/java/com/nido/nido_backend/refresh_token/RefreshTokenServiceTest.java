@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -51,5 +52,12 @@ class RefreshTokenServiceTest {
 
         verify(refreshTokenRepository, never()).save(any());
         verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void deleteTokenSucceedsWhenTheTokenWasAlreadyDeleted() {
+        when(refreshTokenRepository.deleteByTokenHash(anyString())).thenReturn(0);
+
+        assertDoesNotThrow(() -> refreshTokenService.deleteToken("raw-token"));
     }
 }

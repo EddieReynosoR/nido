@@ -49,7 +49,7 @@ class JwtAuthFilterTest {
         new JwtAuthFilter(userRepository, jwtService).doFilter(request, response, filterChain);
 
         assertEquals(401, response.getStatus());
-        assertEquals("{\"error\":\"account_unavailable\",\"message\":\"The account is no longer available\"}",
+        assertEquals("{\"error\":\"account_unavailable\",\"error_description\":\"The account is no longer available\"}",
                 response.getContentAsString());
         assertNull(SecurityContextHolder.getContext().getAuthentication());
         verifyNoInteractions(filterChain);

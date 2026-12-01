@@ -91,6 +91,14 @@ class AuthControllerTest {
     }
 
     @Test
+    void logoutWithoutTheRefreshCookieRespondsWith204AndExpiresTheCookie() throws Exception {
+        mockMvc.perform(post("/auth/logout"))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("refreshToken=;")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
+    }
+
+    @Test
     void refreshRespondsWith401AndAccountUnavailableWhenTheAccountIsUnavailable() throws Exception {
         when(refreshTokenService.refreshToken("old-refresh-token")).thenThrow(new AccountUnavailableException());
 
