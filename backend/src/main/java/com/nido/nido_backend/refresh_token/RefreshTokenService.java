@@ -75,8 +75,7 @@ public class RefreshTokenService {
 
         String tokenHash = hashToken(rawToken);
 
-        if (refreshTokenRepository.deleteByTokenHash(tokenHash) == 0)
-            throw new NoRowsAffectedException("No refresh token was deleted.");
+        refreshTokenRepository.deleteByTokenHash(tokenHash);
     }
 
     @Transactional
