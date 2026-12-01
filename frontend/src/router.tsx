@@ -4,7 +4,7 @@ import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import App from './App';
 
-import QueryProvider from './context/QueryProvider';
+import QueryProviderContext from './context/QueryProviderContext';
 import { AuthProvider } from './context/AuthContext';
 import { SpaceProvider } from './context/SpaceContext';
 import RequireAuth from './components/RequireAuth';
@@ -15,7 +15,7 @@ import NotePage from './pages/NotePage';
 
 export const router = createBrowserRouter([
   {
-    Component: QueryProvider,
+    Component: QueryProviderContext,
     children: [
       {
         Component: AuthProvider,

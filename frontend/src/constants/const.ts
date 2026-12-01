@@ -10,3 +10,5 @@ export const revealOnHover =
 
 export const revealOnHoverSub =
   'top-1 md:opacity-0 group-hover/menu-sub-item:opacity-100 group-has-[:focus-visible]/menu-sub-item:opacity-100 aria-expanded:opacity-100';
+
+export const LOGIN_MUTATION_KEY = ['login'] as const;

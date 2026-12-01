@@ -8,11 +8,12 @@ import {
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import QueryProvider, {
+import QueryProviderContext, {
   useAccountUnavailableHandler,
-} from '@/context/QueryProvider';
+} from '@/context/QueryProviderContext';
 import { ApiError } from '@/lib/http';
 import { errorToast } from '@/lib/toast';
+import { LOGIN_MUTATION_KEY } from '@/constants/const';
 
 vi.mock('@/lib/toast', () => ({
   errorToast: vi.fn(),
@@ -57,10 +58,30 @@ function FailingMutation() {
   return <button onClick={() => mutate()}>save</button>;
 }
 
+function FailSucceedFail({
+  successKey,
+}: {
+  successKey?: readonly unknown[];
+}) {
+  const failing = useMutation({
+    mutationFn: () => Promise.reject(accountUnavailable()),
+  });
+  const succeeding = useMutation({
+    mutationKey: successKey,
+    mutationFn: () => Promise.resolve(),
+  });
+  const run = async () => {
+    await failing.mutateAsync().catch(() => undefined);
+    await succeeding.mutateAsync();
+    await failing.mutateAsync().catch(() => undefined);
+  };
+  return <button onClick={run}>run</button>;
+}
+
 function renderApp(child: ReactNode, onAccountUnavailable: () => void) {
   const router = createMemoryRouter([
     {
-      Component: QueryProvider,
+      Component: QueryProviderContext,
       children: [
         {
           path: '/',
@@ -74,7 +95,7 @@ function renderApp(child: ReactNode, onAccountUnavailable: () => void) {
   render(<RouterProvider router={router} />);
 }
 
-describe('QueryProvider', () => {
+describe('QueryProviderContext', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -109,5 +130,32 @@ describe('QueryProvider', () => {
       })
     );
     expect(capturedClient.getQueryData(CACHED_KEY)).toBeUndefined();
+  });
+
+  it('runs the logout cleanup once when an unrelated success arrives between two account_unavailable errors', async () => {
+    const onAccountUnavailable = vi.fn();
+
+    renderApp(<FailSucceedFail />, onAccountUnavailable);
+    await act(async () => {
+      screen.getByText('run').click();
+    });
+
+    expect(onAccountUnavailable).toHaveBeenCalledTimes(1);
+    expect(errorToast).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs the logout cleanup again when a login succeeds between two account_unavailable errors', async () => {
+    const onAccountUnavailable = vi.fn();
+
+    renderApp(
+      <FailSucceedFail successKey={LOGIN_MUTATION_KEY} />,
+      onAccountUnavailable
+    );
+    await act(async () => {
+      screen.getByText('run').click();
+    });
+
+    expect(onAccountUnavailable).toHaveBeenCalledTimes(2);
+    expect(errorToast).toHaveBeenCalledTimes(2);
   });
 });

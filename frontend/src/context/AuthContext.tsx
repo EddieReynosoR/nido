@@ -22,7 +22,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { toast, Toaster } from 'sonner';
 import { ACTIVE_SPACE_KEY } from '@/lib/space';
 import { ApiError } from '@/lib/http';
-import { useAccountUnavailableHandler } from '@/context/QueryProvider';
+import { useAccountUnavailableHandler } from '@/context/QueryProviderContext';
 
 const AuthContext = createContext<AuthContextType | null>(null);
 

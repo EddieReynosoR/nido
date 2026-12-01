@@ -10,16 +10,18 @@ import {
   QueryCache,
   QueryClient,
   QueryClientProvider,
+  type Mutation,
 } from '@tanstack/react-query';
 import { Outlet } from 'react-router';
 import { ApiError } from '@/lib/http';
 import { errorToast } from '@/lib/toast';
+import { LOGIN_MUTATION_KEY } from '@/constants/const';
 
 type RegisterHandler = (handler: () => void) => () => void;
 
 const AccountUnavailableContext = createContext<RegisterHandler | null>(null);
 
-export default function QueryProvider() {
+export default function QueryProviderContext() {
   const [listeners] = useState(() => new Set<() => void>());
 
   const register = useCallback<RegisterHandler>(
@@ -39,8 +41,15 @@ export default function QueryProvider() {
   const [queryClient] = useState(() => {
     let handled = false;
 
-    const onSuccess = () => {
-      handled = false;
+    const onMutationSuccess = (
+      _data: unknown,
+      _variables: unknown,
+      _result: unknown,
+      mutation: Mutation<unknown, unknown, unknown, unknown>
+    ) => {
+      if (mutation.options.mutationKey === LOGIN_MUTATION_KEY) {
+        handled = false;
+      }
     };
 
     const onError = (error: Error) => {
@@ -61,8 +70,17 @@ export default function QueryProvider() {
     };
 
     const client: QueryClient = new QueryClient({
-      queryCache: new QueryCache({ onError, onSuccess }),
-      mutationCache: new MutationCache({ onError, onSuccess }),
+      defaultOptions: {
+        queries: {
+          retry: (count, error) =>
+            !(error instanceof ApiError && error.status === 401) && count < 3,
+        },
+      },
+      queryCache: new QueryCache({ onError }),
+      mutationCache: new MutationCache({
+        onError,
+        onSuccess: onMutationSuccess,
+      }),
     });
 
     return client;
@@ -82,7 +100,7 @@ export function useAccountUnavailableHandler(handler: () => void) {
 
   if (register === null) {
     throw new Error(
-      'useAccountUnavailableHandler must be used within a QueryProvider'
+      'useAccountUnavailableHandler must be used within a QueryProviderContext'
     );
   }
 

@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import { AuthProvider } from '@/context/AuthContext';
-import QueryProvider from '@/context/QueryProvider';
+import QueryProviderContext from '@/context/QueryProviderContext';
 import { ApiError } from '@/lib/http';
 
 const refreshTokenAsync = vi.fn();
@@ -33,7 +33,7 @@ function renderApp() {
   const router = createMemoryRouter(
     [
       {
-        Component: QueryProvider,
+        Component: QueryProviderContext,
         children: [
           {
             Component: AuthProvider,
