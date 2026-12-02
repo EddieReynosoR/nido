@@ -99,6 +99,17 @@ export function AuthProvider() {
     });
   };
 
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'isAuthenticated' && event.newValue === null) {
+        finishLogout();
+      }
+    };
+
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [finishLogout]);
+
   const refreshAttempted = useRef(false);
 
   useEffect(() => {

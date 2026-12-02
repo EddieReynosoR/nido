@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
@@ -155,5 +155,26 @@ describe('AuthProvider startup refresh', () => {
       'Session expired',
       expect.any(Object)
     );
+  });
+
+  it('goes to login without an error when another tab logs out', async () => {
+    refreshTokenAsync.mockResolvedValue({ accessToken: 'access-token' });
+
+    const router = renderApp();
+    await waitFor(() => expect(screen.getByText('authed')).toBeTruthy());
+
+    act(() => {
+      localStorage.removeItem('isAuthenticated');
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'isAuthenticated',
+          oldValue: 'true',
+          newValue: null,
+        })
+      );
+    });
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
