@@ -177,4 +177,26 @@ describe('AuthProvider startup refresh', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
     expect(toast.error).not.toHaveBeenCalled();
   });
+
+  it('signs in when another tab logs in', async () => {
+    localStorage.removeItem('isAuthenticated');
+    refreshTokenAsync.mockResolvedValue({ accessToken: 'access-token' });
+
+    renderApp();
+    await waitFor(() => expect(screen.getByText('guest')).toBeTruthy());
+
+    act(() => {
+      localStorage.setItem('isAuthenticated', 'true');
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'isAuthenticated',
+          oldValue: null,
+          newValue: 'true',
+        })
+      );
+    });
+
+    await waitFor(() => expect(screen.getByText('authed')).toBeTruthy());
+    expect(toast.error).not.toHaveBeenCalled();
+  });
 });
