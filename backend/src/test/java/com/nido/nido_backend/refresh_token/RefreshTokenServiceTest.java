@@ -1,6 +1,7 @@
 package com.nido.nido_backend.refresh_token;
 
 import com.nido.nido_backend.auth.JwtService;
+import com.nido.nido_backend.refresh_token.exception.RefreshTokenInvalidException;
 import com.nido.nido_backend.shared.exception.AccountUnavailableException;
 import com.nido.nido_backend.user.UserService;
 import org.junit.jupiter.api.Test;
@@ -59,5 +60,22 @@ class RefreshTokenServiceTest {
         when(refreshTokenRepository.deleteByTokenHash(anyString())).thenReturn(0);
 
         assertDoesNotThrow(() -> refreshTokenService.deleteToken("raw-token"));
+    }
+
+    @Test
+    void throwsRefreshTokenInvalidWhenTheTokenWasAlreadyUsed() {
+        UUID refreshTokenId = UUID.randomUUID();
+        RefreshTokenEntity entity = new RefreshTokenEntity();
+        entity.setRefreshTokenId(refreshTokenId);
+        entity.setUserId(UUID.randomUUID());
+        entity.setExpiresAt(LocalDateTime.now().plusDays(1));
+
+        when(refreshTokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(entity));
+        when(refreshTokenRepository.deleteByRefreshTokenId(refreshTokenId)).thenReturn(0);
+
+        assertThrows(RefreshTokenInvalidException.class, () -> refreshTokenService.refreshToken("raw-token"));
+
+        verify(refreshTokenRepository, never()).save(any());
+        verifyNoInteractions(jwtService);
     }
 }
