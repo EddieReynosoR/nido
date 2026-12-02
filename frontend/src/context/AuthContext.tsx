@@ -101,8 +101,13 @@ export function AuthProvider() {
 
   const refreshSession = useCallback(
     (token: string) => {
-      navigator.locks
-        .request('nido-auth-refresh', () => refreshTokenAsync(token))
+      const run = () => refreshTokenAsync(token);
+      const refreshPromise =
+        'locks' in navigator
+          ? navigator.locks.request('nido-auth-refresh', run)
+          : run();
+
+      refreshPromise
         .then((data) => {
           if (!isValidTokenResponse(data)) {
             finishLogout();
