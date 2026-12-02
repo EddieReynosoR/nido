@@ -99,6 +99,51 @@ export function AuthProvider() {
     });
   };
 
+  const refreshSession = useCallback(
+    (token: string) => {
+      const run = () => refreshTokenAsync(token);
+      const refreshPromise =
+        'locks' in navigator
+          ? navigator.locks.request('nido-auth-refresh', run)
+          : run();
+
+      refreshPromise
+        .then((data) => {
+          if (!isValidTokenResponse(data)) {
+            finishLogout();
+            return;
+          }
+
+          setAccessToken(data.accessToken);
+          setStatus('authed');
+        })
+        .catch((error: Error) => {
+          if (!(
+            error instanceof ApiError && error.code === 'account_unavailable'
+          )) {
+            errorToast({ id: 'auth-refresh-error', error });
+          }
+          finishLogout();
+        });
+    },
+    [refreshTokenAsync, finishLogout]
+  );
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== 'isAuthenticated') return;
+
+      if (event.newValue === null) {
+        finishLogout();
+      } else if (event.newValue === 'true' && csrfToken) {
+        refreshSession(csrfToken);
+      }
+    };
+
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [finishLogout, refreshSession, csrfToken]);
+
   const refreshAttempted = useRef(false);
 
   useEffect(() => {
@@ -134,25 +179,8 @@ export function AuthProvider() {
     if (refreshAttempted.current) return;
     refreshAttempted.current = true;
 
-    refreshTokenAsync(csrfToken)
-      .then((data) => {
-        if (!isValidTokenResponse(data)) {
-          finishLogout();
-          return;
-        }
-
-        setAccessToken(data.accessToken);
-        setStatus('authed');
-      })
-      .catch((error: Error) => {
-        if (!(
-          error instanceof ApiError && error.code === 'account_unavailable'
-        )) {
-          errorToast({ id: 'auth-refresh-error', error });
-        }
-        finishLogout();
-      });
-  }, [getCsrf, refreshTokenAsync, csrfToken, finishLogout]);
+    refreshSession(csrfToken);
+  }, [getCsrf, refreshSession, csrfToken]);
 
   return (
     <AuthContext value={{ accessToken, status, login, logout, isLogin }}>

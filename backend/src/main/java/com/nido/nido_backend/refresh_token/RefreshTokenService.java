@@ -3,7 +3,6 @@ package com.nido.nido_backend.refresh_token;
 import com.nido.nido_backend.auth.JwtService;
 import com.nido.nido_backend.refresh_token.dto.RefreshTokenDto;
 import com.nido.nido_backend.shared.exception.AccountUnavailableException;
-import com.nido.nido_backend.shared.exception.NoRowsAffectedException;
 import com.nido.nido_backend.refresh_token.exception.RefreshTokenExpiredException;
 import com.nido.nido_backend.refresh_token.exception.RefreshTokenInvalidException;
 import com.nido.nido_backend.user.UserService;
@@ -91,7 +90,7 @@ public class RefreshTokenService {
             throw new RefreshTokenExpiredException();
 
         if (refreshTokenRepository.deleteByRefreshTokenId(entity.getRefreshTokenId()) == 0)
-            throw new NoRowsAffectedException("No refresh token was deleted.");
+            throw new RefreshTokenInvalidException();
 
         UUID userId = entity.getUserId();
         String email = userService.getUserEmail(userId)
