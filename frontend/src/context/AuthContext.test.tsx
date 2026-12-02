@@ -125,4 +125,35 @@ describe('AuthProvider startup refresh', () => {
     );
     expect(localStorage.getItem('isAuthenticated')).toBeNull();
   });
+
+  it('goes to login with the session invalid message when the refresh fails with refresh_token_invalid', async () => {
+    refreshTokenAsync.mockRejectedValue(
+      new ApiError({ status: 401, code: 'refresh_token_invalid' })
+    );
+
+    const router = renderApp();
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith(
+      'Session invalid',
+      expect.any(Object)
+    );
+    expect(localStorage.getItem('isAuthenticated')).toBeNull();
+  });
+
+  it('goes to login with the session expired message when the refresh fails with refresh_token_expired', async () => {
+    refreshTokenAsync.mockRejectedValue(
+      new ApiError({ status: 401, code: 'refresh_token_expired' })
+    );
+
+    const router = renderApp();
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith(
+      'Session expired',
+      expect.any(Object)
+    );
+  });
 });
