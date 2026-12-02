@@ -1,8 +1,8 @@
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
-import { AuthProvider } from '@/context/AuthContext';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
 import QueryProviderContext from '@/context/QueryProviderContext';
 import { ApiError } from '@/lib/http';
 
@@ -29,6 +29,25 @@ vi.mock('@/hooks/use-logout', () => ({
   useLogout: () => ({ mutate: vi.fn() }),
 }));
 
+function Status() {
+  const { status } = useAuth();
+  return <p>{status}</p>;
+}
+
+function stubSharedLocks() {
+  let queue: Promise<unknown> = Promise.resolve();
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: {
+      request: (_name: string, callback: () => Promise<unknown>) => {
+        const result = queue.then(callback);
+        queue = result.catch(() => undefined);
+        return result;
+      },
+    },
+  });
+}
+
 function renderApp() {
   const router = createMemoryRouter(
     [
@@ -38,7 +57,7 @@ function renderApp() {
           {
             Component: AuthProvider,
             children: [
-              { path: '/', element: null },
+              { path: '/', element: <Status /> },
               { path: '/login', element: null },
             ],
           },
@@ -57,6 +76,34 @@ describe('AuthProvider startup refresh', () => {
     localStorage.clear();
     localStorage.setItem('isAuthenticated', 'true');
     document.cookie = 'XSRF-TOKEN=csrf';
+    stubSharedLocks();
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'locks');
+  });
+
+  it('keeps two simultaneously loading tabs signed in', async () => {
+    let active = 0;
+    refreshTokenAsync.mockImplementation(async () => {
+      active++;
+      const overlapped = active > 1;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      active--;
+      if (overlapped) {
+        throw new ApiError({ status: 401, code: 'refresh_token_invalid' });
+      }
+      return { accessToken: 'access-token' };
+    });
+
+    const firstTab = renderApp();
+    const secondTab = renderApp();
+
+    await waitFor(() => expect(screen.getAllByText('authed')).toHaveLength(2));
+    expect(firstTab.state.location.pathname).toBe('/');
+    expect(secondTab.state.location.pathname).toBe('/');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(localStorage.getItem('isAuthenticated')).toBe('true');
   });
 
   it('shows the account unavailable message and goes to login when the refresh fails with account_unavailable', async () => {

@@ -91,7 +91,7 @@ public class RefreshTokenService {
             throw new RefreshTokenExpiredException();
 
         if (refreshTokenRepository.deleteByRefreshTokenId(entity.getRefreshTokenId()) == 0)
-            throw new NoRowsAffectedException("No refresh token was deleted.");
+            throw new RefreshTokenInvalidException();
 
         UUID userId = entity.getUserId();
         String email = userService.getUserEmail(userId)

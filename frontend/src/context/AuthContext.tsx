@@ -134,7 +134,8 @@ export function AuthProvider() {
     if (refreshAttempted.current) return;
     refreshAttempted.current = true;
 
-    refreshTokenAsync(csrfToken)
+    navigator.locks
+      .request('nido-auth-refresh', () => refreshTokenAsync(csrfToken))
       .then((data) => {
         if (!isValidTokenResponse(data)) {
           finishLogout();
