@@ -27,6 +27,13 @@ class UserRepositoryTest {
         assertTrue(userRepository.findByEmail("deactivated@nido.test").isEmpty());
     }
 
+    @Test
+    void findByUserIdDoesNotReturnADeactivatedUser() {
+        UserEntity user = persistDeactivatedUser("deactivated@nido.test");
+
+        assertTrue(userRepository.findByUserId(user.getUserId()).isEmpty());
+    }
+
     private UserEntity persistDeactivatedUser(String email) {
         UserEntity user = new UserEntity();
         user.setFirstName("Deactivated");
