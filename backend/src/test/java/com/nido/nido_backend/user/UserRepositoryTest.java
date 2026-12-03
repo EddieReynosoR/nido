@@ -7,6 +7,9 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DataJpaTest
@@ -41,18 +44,50 @@ class UserRepositoryTest {
         assertTrue(userRepository.findEmailByUserId(user.getUserId()).isEmpty());
     }
 
-    private UserEntity persistDeactivatedUser(String email) {
+    @Test
+    void findByEmailReturnsAnActiveUser() {
+        UserEntity user = persistUser("active@nido.test");
+
+        UserEntity found = userRepository.findByEmail("active@nido.test").orElseThrow();
+
+        assertEquals(user.getUserId(), found.getUserId());
+    }
+
+    @Test
+    void findByUserIdReturnsAnActiveUser() {
+        UserEntity user = persistUser("active@nido.test");
+
+        UserEntity found = userRepository.findByUserId(user.getUserId()).orElseThrow();
+
+        assertEquals("active@nido.test", found.getEmail());
+    }
+
+    @Test
+    void findEmailByUserIdReturnsAnActiveUser() {
+        UserEntity user = persistUser("active@nido.test");
+
+        assertEquals(Optional.of("active@nido.test"), userRepository.findEmailByUserId(user.getUserId()));
+    }
+
+    private UserEntity persistUser(String email) {
         UserEntity user = new UserEntity();
-        user.setFirstName("Deactivated");
+        user.setFirstName("Test");
         user.setLastName("User");
         user.setEmail(email);
         user.setPassword("hash");
         entityManager.persistAndFlush(user);
-
-        user.setActive(false);
-        entityManager.flush();
         entityManager.clear();
 
         return user;
+    }
+
+    private UserEntity persistDeactivatedUser(String email) {
+        UserEntity user = persistUser(email);
+        UserEntity managed = entityManager.find(UserEntity.class, user.getUserId());
+        managed.setActive(false);
+        entityManager.flush();
+        entityManager.clear();
+
+        return managed;
     }
 }
