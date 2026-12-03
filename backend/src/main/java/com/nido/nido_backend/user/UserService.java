@@ -1,8 +1,6 @@
 package com.nido.nido_backend.user;
 
 import com.nido.nido_backend.user.dto.RegisterUserDto;
-import org.jspecify.annotations.Nullable;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -18,10 +16,6 @@ public class UserService {
     public UserService(UserRepository userRepository, PasswordEncoder encoder) {
         this.userRepository = userRepository;
         this.encoder = encoder;
-    }
-
-    public List<UserEntity> getUsers() {
-        return userRepository.findAll();
     }
 
     public Optional<String> getUserEmail(UUID userId) {
