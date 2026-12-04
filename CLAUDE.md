@@ -24,7 +24,8 @@ there is no free-form canvas positioning.
 
 - Rows are soft-deleted (`deleted_at`); every query must filter live rows.
 - Every endpoint checks the resource belongs to the JWT user.
-- Changing a JPA entity requires a new migration file, or the app won't boot.
+- Changing a JPA entity's columns requires a new migration file, or the app won't boot.
+- Timestamps are `Instant` on `TIMESTAMPTZ` columns, never `LocalDateTime`.
 - Only free libraries and services; ask before adding a dependency.
 
 ## Tracker
