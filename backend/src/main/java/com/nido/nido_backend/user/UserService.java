@@ -1,12 +1,9 @@
 package com.nido.nido_backend.user;
 
 import com.nido.nido_backend.user.dto.RegisterUserDto;
-import org.jspecify.annotations.Nullable;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.*;
 
 @Service
@@ -39,10 +36,7 @@ public class UserService {
         user.setLastName(input.getLastName());
         user.setEmail(input.getEmail());
         user.setPassword(encoder.encode(input.getPassword()));
-
         user.setActive(true);
-        user.setCreatedAt(Instant.now());
-        user.setUpdatedAt(Instant.now());
 
         return userRepository.save(user);
     }

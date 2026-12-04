@@ -2,6 +2,7 @@ package com.nido.nido_backend.user;
 
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -43,7 +44,7 @@ public class UserEntity implements UserDetails {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
-    @CreationTimestamp
+    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false, insertable = false)
     private Instant updatedAt;
 
@@ -116,19 +117,13 @@ public class UserEntity implements UserDetails {
     }
 
     @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
-    }
+    public Collection<? extends GrantedAuthority> getAuthorities() { return List.of(); }
 
     @Override
-    public @Nullable String getPassword() {
-        return password;
-    }
+    public @Nullable String getPassword() { return password; }
 
     @Override
-    public String getUsername() {
-        return userId.toString();
-    }
+    public String getUsername() { return userId.toString(); }
 
     public Instant getDeletedAt() { return deletedAt; }
 
