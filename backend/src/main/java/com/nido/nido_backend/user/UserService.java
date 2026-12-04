@@ -6,7 +6,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.time.ZoneId;
+import java.time.Instant;
 import java.util.*;
 
 @Service
@@ -41,8 +41,8 @@ public class UserService {
         user.setPassword(encoder.encode(input.getPassword()));
 
         user.setActive(true);
-        user.setCreatedAt(new Date().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
-        user.setUpdatedAt(new Date().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
+        user.setCreatedAt(Instant.now());
+        user.setUpdatedAt(Instant.now());
 
         return userRepository.save(user);
     }
