@@ -2,6 +2,7 @@ package com.nido.nido_backend.refresh_token;
 
 import com.nido.nido_backend.auth.JwtService;
 import com.nido.nido_backend.refresh_token.dto.RefreshTokenDto;
+import com.nido.nido_backend.refresh_token.exception.RefreshTokenExpiredException;
 import com.nido.nido_backend.refresh_token.exception.RefreshTokenInvalidException;
 import com.nido.nido_backend.shared.exception.AccountUnavailableException;
 import com.nido.nido_backend.user.UserService;
@@ -119,5 +120,20 @@ class RefreshTokenServiceTest {
         assertEquals("access-token", renewed.getAccessToken());
         assertNotNull(renewed.getRefreshToken());
         assertNotEquals("raw-token", renewed.getRefreshToken());
+    }
+
+    @Test
+    void throwsRefreshTokenExpiredWhenTheExpiryMomentHasPassed() {
+        RefreshTokenEntity entity = new RefreshTokenEntity();
+        entity.setRefreshTokenId(UUID.randomUUID());
+        entity.setUserId(UUID.randomUUID());
+        entity.setExpiresAt(Instant.now().minus(Duration.ofMinutes(1)));
+
+        when(refreshTokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(entity));
+
+        assertThrows(RefreshTokenExpiredException.class, () -> refreshTokenService.refreshToken("raw-token"));
+
+        verify(refreshTokenRepository, never()).save(any());
+        verifyNoInteractions(jwtService);
     }
 }
