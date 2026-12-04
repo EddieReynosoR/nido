@@ -2,11 +2,12 @@ package com.nido.nido_backend.user;
 
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -38,14 +39,14 @@ public class UserEntity implements UserDetails {
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     @Column(name = "deleted_at")
-    private LocalDateTime deletedAt;
+    private Instant deletedAt;
 
-    @CreationTimestamp
+    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false, insertable = false)
-    private LocalDateTime updatedAt;
+    private Instant updatedAt;
 
     public UUID getUserId() {
         return userId;
@@ -99,38 +100,32 @@ public class UserEntity implements UserDetails {
         isActive = active;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
 
-    public LocalDateTime getUpdatedAt() {
+    public Instant getUpdatedAt() {
         return updatedAt;
     }
 
-    public void setUpdatedAt(LocalDateTime updatedAt) {
+    public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
 
     @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
-    }
+    public Collection<? extends GrantedAuthority> getAuthorities() { return List.of(); }
 
     @Override
-    public @Nullable String getPassword() {
-        return password;
-    }
+    public @Nullable String getPassword() { return password; }
 
     @Override
-    public String getUsername() {
-        return userId.toString();
-    }
+    public String getUsername() { return userId.toString(); }
 
-    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public Instant getDeletedAt() { return deletedAt; }
 
-    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 }

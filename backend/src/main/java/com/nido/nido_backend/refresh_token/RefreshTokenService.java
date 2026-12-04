@@ -13,7 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
@@ -40,7 +41,7 @@ public class RefreshTokenService {
 
         refreshToken.setUserId(userId);
         refreshToken.setTokenHash(tokenHash);
-        refreshToken.setExpiresAt(LocalDateTime.now().plusDays(7));
+        refreshToken.setExpiresAt(Instant.now().plus(Duration.ofDays(7)));
 
         refreshTokenRepository.save(refreshToken);
 
@@ -63,10 +64,6 @@ public class RefreshTokenService {
         }
     }
 
-    public Optional<RefreshTokenEntity> findByUserId(UUID userId) {
-        return refreshTokenRepository.findByUserId(userId);
-    }
-
     @Transactional
     public void deleteToken(String rawToken) {
         if (rawToken == null || rawToken.isBlank())
@@ -86,7 +83,7 @@ public class RefreshTokenService {
                 .findByTokenHash(hashToken(refreshToken))
                 .orElseThrow(RefreshTokenInvalidException::new);
 
-        if (entity.getExpiresAt().isBefore(LocalDateTime.now()))
+        if (entity.getExpiresAt().isBefore(Instant.now()))
             throw new RefreshTokenExpiredException();
 
         if (refreshTokenRepository.deleteByRefreshTokenId(entity.getRefreshTokenId()) == 0)

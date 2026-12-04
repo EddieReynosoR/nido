@@ -4,7 +4,6 @@ import com.nido.nido_backend.user.dto.RegisterUserDto;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.time.ZoneId;
 import java.util.*;
 
 @Service
@@ -33,10 +32,7 @@ public class UserService {
         user.setLastName(input.getLastName());
         user.setEmail(input.getEmail());
         user.setPassword(encoder.encode(input.getPassword()));
-
         user.setActive(true);
-        user.setCreatedAt(new Date().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
-        user.setUpdatedAt(new Date().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
 
         return userRepository.save(user);
     }
