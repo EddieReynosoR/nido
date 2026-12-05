@@ -34,9 +34,6 @@ public class UserEntity implements UserDetails {
 
     private String phone;
 
-    @Column(name = "is_active", nullable = false, insertable = false)
-    private Boolean isActive;
-
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
@@ -90,14 +87,6 @@ public class UserEntity implements UserDetails {
 
     public void setPhone(String phone) {
         this.phone = phone;
-    }
-
-    public Boolean getActive() {
-        return isActive;
-    }
-
-    public void setActive(Boolean active) {
-        isActive = active;
     }
 
     public Instant getCreatedAt() {

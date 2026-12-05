@@ -32,7 +32,6 @@ public class UserService {
         user.setLastName(input.getLastName());
         user.setEmail(input.getEmail());
         user.setPassword(encoder.encode(input.getPassword()));
-        user.setActive(true);
 
         return userRepository.save(user);
     }

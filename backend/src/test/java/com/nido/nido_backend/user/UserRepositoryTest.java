@@ -7,6 +7,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,22 +25,22 @@ class UserRepositoryTest {
     private TestEntityManager entityManager;
 
     @Test
-    void findByEmailDoesNotReturnADeactivatedUser() {
-        persistDeactivatedUser("deactivated@nido.test");
+    void findByEmailDoesNotReturnASoftDeletedUser() {
+        persistSoftDeletedUser("deleted@nido.test");
 
-        assertTrue(userRepository.findByEmail("deactivated@nido.test").isEmpty());
+        assertTrue(userRepository.findByEmail("deleted@nido.test").isEmpty());
     }
 
     @Test
-    void findByUserIdDoesNotReturnADeactivatedUser() {
-        UserEntity user = persistDeactivatedUser("deactivated@nido.test");
+    void findByUserIdDoesNotReturnASoftDeletedUser() {
+        UserEntity user = persistSoftDeletedUser("deleted@nido.test");
 
         assertTrue(userRepository.findByUserId(user.getUserId()).isEmpty());
     }
 
     @Test
-    void findEmailByUserIdDoesNotReturnADeactivatedUser() {
-        UserEntity user = persistDeactivatedUser("deactivated@nido.test");
+    void findEmailByUserIdDoesNotReturnASoftDeletedUser() {
+        UserEntity user = persistSoftDeletedUser("deleted@nido.test");
 
         assertTrue(userRepository.findEmailByUserId(user.getUserId()).isEmpty());
     }
@@ -81,10 +82,10 @@ class UserRepositoryTest {
         return user;
     }
 
-    private UserEntity persistDeactivatedUser(String email) {
+    private UserEntity persistSoftDeletedUser(String email) {
         UserEntity user = persistUser(email);
         UserEntity managed = entityManager.find(UserEntity.class, user.getUserId());
-        managed.setActive(false);
+        managed.setDeletedAt(Instant.now());
         entityManager.flush();
         entityManager.clear();
 

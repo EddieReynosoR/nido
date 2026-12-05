@@ -12,7 +12,6 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
         SELECT u FROM UserEntity u
         WHERE u.userId=:userId
             AND u.deletedAt IS NULL
-            AND u.isActive IS TRUE
     """)
     Optional<UserEntity> findByUserId(@Param("userId") UUID userId);
 
@@ -20,7 +19,6 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
         SELECT u FROM UserEntity u
         WHERE u.email=:email
             AND u.deletedAt IS NULL
-            AND u.isActive IS TRUE
     """)
     Optional<UserEntity> findByEmail(@Param("email") String email);
 
@@ -28,7 +26,6 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
         SELECT u.email FROM UserEntity u
         WHERE u.userId=:userId
             AND u.deletedAt IS NULL
-            AND u.isActive IS TRUE
     """)
     Optional<String> findEmailByUserId(@Param("userId") UUID userId);
 }
