@@ -15,6 +15,7 @@ import {
 import { useLogin } from '@/hooks/use-login';
 import { useCsrf } from '@/hooks/use-csrf';
 import { useLogout } from '@/hooks/use-logout';
+import { useDemo } from '@/hooks/use-demo';
 import { errorToast } from '@/lib/toast';
 import { isValidTokenResponse, getCookie, isAuthenticated } from '@/lib/auth';
 import { useRefreshToken } from '@/hooks/use-refresh-token';
@@ -42,6 +43,7 @@ export function AuthProvider() {
   const { mutateAsync: refreshTokenAsync } = useRefreshToken();
   const { mutate: executeLogin, isPending: isLogin } = useLogin();
   const { mutate: executeLogout } = useLogout();
+  const { mutate: executeDemo } = useDemo();
 
   const finishLogout = useCallback(() => {
     localStorage.removeItem('isAuthenticated');
@@ -71,6 +73,28 @@ export function AuthProvider() {
       },
       onError: (error) => {
         errorToast({ id: 'auth-login-error', error });
+      },
+    });
+  };
+
+  const startDemo = () => {
+    executeDemo(csrfToken!, {
+      onSuccess: (data) => {
+        if (!isValidTokenResponse(data)) {
+          toast.error('Demo response invalid', {
+            description: 'Demo response was invalid, please try again',
+            position: 'bottom-right',
+          });
+          return;
+        }
+
+        localStorage.setItem('isAuthenticated', 'true');
+        setAccessToken(data.accessToken);
+        setStatus('authed');
+        navigate('/');
+      },
+      onError: (error) => {
+        errorToast({ id: 'auth-demo-error', error });
       },
     });
   };
@@ -183,7 +207,7 @@ export function AuthProvider() {
   }, [getCsrf, refreshSession, csrfToken]);
 
   return (
-    <AuthContext value={{ accessToken, status, login, logout, isLogin }}>
+    <AuthContext value={{ accessToken, status, login, logout, startDemo, isLogin }}>
       <Outlet />
       <Toaster
         style={

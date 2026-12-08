@@ -33,6 +33,10 @@ export const isAuthenticated = (): boolean => {
   return localStorage.getItem('isAuthenticated') === 'true';
 };
 
+export const isDemoMode = (): boolean => {
+  return import.meta.env.VITE_DEMO_MODE === 'true';
+};
+
 export function hasProp<K extends string>(
   obj: unknown,
   key: K
