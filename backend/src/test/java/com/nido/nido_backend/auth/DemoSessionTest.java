@@ -1,6 +1,7 @@
 package com.nido.nido_backend.auth;
 
 import com.jayway.jsonpath.JsonPath;
+import com.nido.nido_backend.refresh_token.RefreshTokenEntity;
 import com.nido.nido_backend.refresh_token.RefreshTokenRepository;
 import com.nido.nido_backend.user.UserEntity;
 import com.nido.nido_backend.user.UserRepository;
@@ -195,5 +196,27 @@ class DemoSessionTest {
                 .andExpect(status().isOk());
 
         assertEquals(expiresAt, refreshTokenRepository.findByUserId(userId).orElseThrow().getExpiresAt());
+    }
+
+    @Test
+    void anAccessTokenRenewedNearTheEndOfTheDemoDoesNotOutlastIt() throws Exception {
+        MockHttpServletResponse demo = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andReturn()
+                .getResponse();
+        UUID userId = UUID.fromString(jwtService.extractUserId(
+                JsonPath.read(demo.getContentAsString(), "$.accessToken")));
+        RefreshTokenEntity refreshToken = refreshTokenRepository.findByUserId(userId).orElseThrow();
+        Instant demoEnd = Instant.now().plus(5, ChronoUnit.MINUTES);
+        refreshToken.setExpiresAt(demoEnd);
+        refreshTokenRepository.saveAndFlush(refreshToken);
+
+        String renewal = mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demo.getCookie("refreshToken")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String accessToken = JsonPath.read(renewal, "$.accessToken");
+        assertFalse(jwtService.extractExpiration(accessToken).toInstant().isAfter(demoEnd));
     }
 }

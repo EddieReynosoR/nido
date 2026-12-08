@@ -7,6 +7,7 @@ import com.nido.nido_backend.user.UserEntity;
 import com.nido.nido_backend.refresh_token.RefreshTokenService;
 import com.nido.nido_backend.user.UserService;
 import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Service;
@@ -20,11 +21,19 @@ public class AuthService {
     private final RefreshTokenService refreshTokenService;
     private final UserService userService;
 
-    public AuthService(AuthenticationManager authenticationManager, JwtService jwtService, RefreshTokenService refreshTokenService, UserService userService) {
+    private final long demoUserExp;
+
+    public AuthService(
+            AuthenticationManager authenticationManager,
+            JwtService jwtService,
+            RefreshTokenService refreshTokenService,
+            UserService userService,
+            @Value("${demo.user.expiration}") long demoUserExp) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.userService = userService;
+        this.demoUserExp = demoUserExp;
     }
 
     public UserEntity signup(RegisterUserRequest input) {
@@ -73,7 +82,7 @@ public class AuthService {
     public RefreshTokenDto signinDemo() {
         UserEntity user = signupDemo();
 
-        String accessToken = jwtService.generateToken(user.getUserId(), user.getEmail());
+        String accessToken = jwtService.generateToken(user.getUserId(), user.getEmail(), demoUserExp);
         String refreshToken = refreshTokenService.createRefreshToken(user.getUserId(), true);
 
         RefreshTokenDto refreshTokenDto = new RefreshTokenDto();

@@ -95,7 +95,12 @@ public class RefreshTokenService {
         String email = userService.getUserEmail(userId)
                 .orElseThrow(AccountUnavailableException::new);
 
-        String accessToken = jwtService.generateToken(userId, email);
+        String accessToken = isDemo ?
+                jwtService.generateToken(
+                        userId,
+                        email,
+                        Duration.between(Instant.now(), entity.getExpiresAt()).toMillis())
+                : jwtService.generateToken(userId, email);
 
         RefreshTokenDto dto = new RefreshTokenDto();
         dto.setAccessToken(accessToken);

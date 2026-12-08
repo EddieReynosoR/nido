@@ -29,3 +29,8 @@ app:
 
 jwt:
   secret: ${JWT_SECRET}
+  expiration: 3600000
+
+demo:
+  user:
+    expiration: 3600000
