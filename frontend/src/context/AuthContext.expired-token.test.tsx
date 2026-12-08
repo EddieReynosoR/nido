@@ -95,4 +95,30 @@ describe('AuthProvider expired access token', () => {
     expect(issuedTokens).toHaveLength(2);
     expect(screen.queryByText('Session expired')).not.toBeInTheDocument();
   });
+
+  it('a request rejected with expired_token goes to login when the session cannot be renewed', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/auth/refresh') && issuedTokens.length > 0) {
+          return json(
+            {
+              error: 'refresh_token_expired',
+              error_description:
+                'The refresh token has expired, please sign in again',
+            },
+            401
+          );
+        }
+        return fetchMock(url, init);
+      })
+    );
+
+    const router = renderApp();
+
+    expect(await screen.findByText('Login screen')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(localStorage.getItem('isAuthenticated')).toBeNull();
+    expect(await screen.findByText('Session expired')).toBeInTheDocument();
+  });
 });
