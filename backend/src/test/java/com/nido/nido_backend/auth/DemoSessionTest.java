@@ -1,6 +1,7 @@
 package com.nido.nido_backend.auth;
 
 import com.jayway.jsonpath.JsonPath;
+import com.nido.nido_backend.refresh_token.RefreshTokenRepository;
 import com.nido.nido_backend.user.UserEntity;
 import com.nido.nido_backend.user.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -15,8 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.servlet.http.Cookie;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -39,6 +43,9 @@ class DemoSessionTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
 
     @Test
     void startingADemoWithoutCredentialsReturnsAnAccessTokenAndARefreshCookie() throws Exception {
@@ -120,5 +127,21 @@ class DemoSessionTest {
 
         mockMvc.perform(get("/api/note/" + noteId).header(HttpHeaders.AUTHORIZATION, secondDemo))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theDemoRefreshTokenExpiresOneHourAfterTheDemoStarts() throws Exception {
+        Instant before = Instant.now();
+        String response = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        Instant after = Instant.now();
+
+        UUID userId = UUID.fromString(jwtService.extractUserId(JsonPath.read(response, "$.accessToken")));
+        Instant expiresAt = refreshTokenRepository.findByUserId(userId).orElseThrow().getExpiresAt();
+
+        assertFalse(expiresAt.isBefore(before.plus(1, ChronoUnit.HOURS).minusSeconds(1)));
+        assertFalse(expiresAt.isAfter(after.plus(1, ChronoUnit.HOURS).plusSeconds(1)));
     }
 }

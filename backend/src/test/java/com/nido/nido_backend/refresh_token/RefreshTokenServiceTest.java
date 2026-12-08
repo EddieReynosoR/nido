@@ -91,7 +91,7 @@ class RefreshTokenServiceTest {
     void newRefreshTokenExpires168HoursAfterItIsIssued() {
         Instant before = Instant.now();
 
-        refreshTokenService.createRefreshToken(UUID.randomUUID());
+        refreshTokenService.createRefreshToken(UUID.randomUUID(), false);
 
         Instant after = Instant.now();
         ArgumentCaptor<RefreshTokenEntity> saved = ArgumentCaptor.forClass(RefreshTokenEntity.class);
@@ -113,6 +113,7 @@ class RefreshTokenServiceTest {
         when(refreshTokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(entity));
         when(refreshTokenRepository.deleteByRefreshTokenId(refreshTokenId)).thenReturn(1);
         when(userService.getUserEmail(userId)).thenReturn(Optional.of("active@nido.test"));
+        when(userService.checkUserIsDemo(userId)).thenReturn(Optional.of(false));
         when(jwtService.generateToken(userId, "active@nido.test")).thenReturn("access-token");
 
         RefreshTokenDto renewed = refreshTokenService.refreshToken("raw-token");

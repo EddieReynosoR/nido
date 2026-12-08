@@ -49,7 +49,7 @@ public class AuthService {
         refreshTokenService.deleleTokenByUserId(user.getUserId());
 
         String accessToken = jwtService.generateToken(user.getUserId(), user.getEmail());
-        String refreshToken = refreshTokenService.createRefreshToken(user.getUserId());
+        String refreshToken = refreshTokenService.createRefreshToken(user.getUserId(), false);
 
         RefreshTokenDto refreshTokenDto = new RefreshTokenDto();
         refreshTokenDto.setAccessToken(accessToken);
@@ -74,7 +74,7 @@ public class AuthService {
         UserEntity user = signupDemo();
 
         String accessToken = jwtService.generateToken(user.getUserId(), user.getEmail());
-        String refreshToken = refreshTokenService.createRefreshToken(user.getUserId());
+        String refreshToken = refreshTokenService.createRefreshToken(user.getUserId(), true);
 
         RefreshTokenDto refreshTokenDto = new RefreshTokenDto();
         refreshTokenDto.setAccessToken(accessToken);

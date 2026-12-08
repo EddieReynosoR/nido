@@ -28,4 +28,11 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
             AND u.deletedAt IS NULL
     """)
     Optional<String> findEmailByUserId(@Param("userId") UUID userId);
+
+    @Query("""
+        SELECT u.isDemo FROM UserEntity u
+        WHERE u.userId=:userId
+            AND u.deletedAt IS NULL
+    """)
+    Optional<Boolean> findIsDemoByUserId(@Param("userId") UUID userId);
 }

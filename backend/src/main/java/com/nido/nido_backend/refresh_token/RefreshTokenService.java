@@ -33,7 +33,7 @@ public class RefreshTokenService {
         this.userService = userService;
     }
 
-    public String createRefreshToken(UUID userId) {
+    public String createRefreshToken(UUID userId, boolean isDemo) {
         RefreshTokenEntity refreshToken = new RefreshTokenEntity();
 
         String rawToken = generateRefreshToken();
@@ -41,7 +41,7 @@ public class RefreshTokenService {
 
         refreshToken.setUserId(userId);
         refreshToken.setTokenHash(tokenHash);
-        refreshToken.setExpiresAt(Instant.now().plus(Duration.ofDays(7)));
+        refreshToken.setExpiresAt(isDemo ? Instant.now().plus(Duration.ofHours(1)) : Instant.now().plus(Duration.ofDays(7)));
 
         refreshTokenRepository.save(refreshToken);
 
@@ -92,13 +92,15 @@ public class RefreshTokenService {
         UUID userId = entity.getUserId();
         String email = userService.getUserEmail(userId)
                 .orElseThrow(AccountUnavailableException::new);
+        Boolean isDemo = userService.checkUserIsDemo(userId)
+                .orElseThrow(AccountUnavailableException::new);
 
         String accessToken = jwtService.generateToken(userId, email);
 
         RefreshTokenDto dto = new RefreshTokenDto();
         dto.setAccessToken(accessToken);
         dto.setExpiration(jwtService.extractExpiration(accessToken));
-        dto.setRefreshToken(createRefreshToken(userId));
+        dto.setRefreshToken(createRefreshToken(userId, isDemo));
         return dto;
     }
 
