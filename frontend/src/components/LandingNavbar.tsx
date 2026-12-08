@@ -20,7 +20,7 @@ export default function LandingNavbar() {
           <Link to="/login">Login</Link>
           {isDemoMode() ? (
             <Button
-              className="rounded-full px-5 font-medium"
+              className="cursor-pointer rounded-full px-5 font-medium"
               onClick={startDemo}
             >
               Try the demo

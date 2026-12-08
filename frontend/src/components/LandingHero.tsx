@@ -24,7 +24,7 @@ export default function LandingHero() {
         {isDemoMode() ? (
           <Button
             size="lg"
-            className="rounded-full px-7 text-base font-medium"
+            className="cursor-pointer rounded-full px-7 text-base font-medium"
             onClick={startDemo}
           >
             Try the demo
