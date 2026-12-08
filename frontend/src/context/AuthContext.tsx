@@ -24,7 +24,10 @@ import { toast, Toaster } from 'sonner';
 import { ACTIVE_SPACE_KEY } from '@/lib/space';
 import { ApiError } from '@/lib/http';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAccountUnavailableHandler } from '@/context/QueryProviderContext';
+import {
+  useAccountUnavailableHandler,
+  useExpiredTokenHandler,
+} from '@/context/QueryProviderContext';
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -156,6 +159,19 @@ export function AuthProvider() {
     },
     [refreshTokenAsync, finishLogout]
   );
+
+  const renewSession = useCallback(() => {
+    if (csrfToken) refreshSession(csrfToken);
+  }, [csrfToken, refreshSession]);
+
+  useExpiredTokenHandler(renewSession);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    queryClient.refetchQueries({
+      predicate: (query) => query.state.status === 'error',
+    });
+  }, [accessToken, queryClient]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
