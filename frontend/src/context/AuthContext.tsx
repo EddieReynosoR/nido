@@ -138,7 +138,7 @@ export function AuthProvider() {
           ? navigator.locks.request('nido-auth-refresh', run)
           : run();
 
-      refreshPromise
+      return refreshPromise
         .then((data) => {
           if (!isValidTokenResponse(data)) {
             finishLogout();
@@ -160,8 +160,14 @@ export function AuthProvider() {
     [refreshTokenAsync, finishLogout]
   );
 
+  const isRenewing = useRef(false);
+
   const renewSession = useCallback(() => {
-    if (csrfToken) refreshSession(csrfToken);
+    if (!csrfToken || isRenewing.current) return;
+    isRenewing.current = true;
+    refreshSession(csrfToken).finally(() => {
+      isRenewing.current = false;
+    });
   }, [csrfToken, refreshSession]);
 
   useExpiredTokenHandler(renewSession);
