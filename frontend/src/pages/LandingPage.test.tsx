@@ -1,0 +1,75 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import RequireAuth from '@/components/RequireAuth';
+import { AuthProvider } from '@/context/AuthContext';
+import QueryProviderContext from '@/context/QueryProviderContext';
+import LandingPage from '@/pages/LandingPage';
+
+const fetchMock = vi.fn(async (url: string) => {
+  if (url.endsWith('/auth/demo')) {
+    return new Response(JSON.stringify({ accessToken: 'demo-access-token' }));
+  }
+  throw new TypeError(`Unexpected request: ${url}`);
+});
+
+function renderLandingPage() {
+  const router = createMemoryRouter(
+    [
+      {
+        Component: QueryProviderContext,
+        children: [
+          {
+            Component: AuthProvider,
+            children: [
+              {
+                Component: RequireAuth,
+                children: [{ path: '/', element: <p>Inside the app</p> }],
+              },
+              { path: '/home', Component: LandingPage },
+              { path: '/login', element: <p>Login screen</p> },
+            ],
+          },
+        ],
+      },
+    ],
+    { initialEntries: ['/home'] }
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+describe('LandingPage demo', () => {
+  beforeEach(() => {
+    document.cookie = 'XSRF-TOKEN=csrf';
+    vi.stubEnv('VITE_DEMO_MODE', 'true');
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    fetchMock.mockClear();
+  });
+
+  it('clicking the demo button on the landing page enters the app signed in', async () => {
+    const user = userEvent.setup();
+    const router = renderLandingPage();
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'Try the demo' })[0]
+    );
+
+    expect(await screen.findByText('Inside the app')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/auth\/demo$/),
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'include',
+        headers: expect.objectContaining({ 'X-XSRF-TOKEN': 'csrf' }),
+      })
+    );
+  });
+});
