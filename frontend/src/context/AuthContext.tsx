@@ -23,6 +23,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { toast, Toaster } from 'sonner';
 import { ACTIVE_SPACE_KEY } from '@/lib/space';
 import { ApiError } from '@/lib/http';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAccountUnavailableHandler } from '@/context/QueryProviderContext';
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -36,6 +37,7 @@ export function AuthProvider() {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const from = location.state?.from?.pathname ?? '/';
 
@@ -88,6 +90,8 @@ export function AuthProvider() {
           return;
         }
 
+        queryClient.removeQueries();
+        localStorage.removeItem(ACTIVE_SPACE_KEY);
         localStorage.setItem('isAuthenticated', 'true');
         setAccessToken(data.accessToken);
         setStatus('authed');
@@ -207,7 +211,9 @@ export function AuthProvider() {
   }, [getCsrf, refreshSession, csrfToken]);
 
   return (
-    <AuthContext value={{ accessToken, status, login, logout, startDemo, isLogin }}>
+    <AuthContext
+      value={{ accessToken, status, login, logout, startDemo, isLogin }}
+    >
       <Outlet />
       <Toaster
         style={
