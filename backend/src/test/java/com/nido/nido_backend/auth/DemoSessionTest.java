@@ -144,4 +144,18 @@ class DemoSessionTest {
         assertFalse(expiresAt.isBefore(before.plus(1, ChronoUnit.HOURS).minusSeconds(1)));
         assertFalse(expiresAt.isAfter(after.plus(1, ChronoUnit.HOURS).plusSeconds(1)));
     }
+
+    @Test
+    void theDemoAccessTokenDoesNotOutlastTheDemoRefreshToken() throws Exception {
+        String response = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String accessToken = JsonPath.read(response, "$.accessToken");
+
+        UUID userId = UUID.fromString(jwtService.extractUserId(accessToken));
+        Instant refreshExpiresAt = refreshTokenRepository.findByUserId(userId).orElseThrow().getExpiresAt();
+
+        assertFalse(jwtService.extractExpiration(accessToken).toInstant().isAfter(refreshExpiresAt));
+    }
 }
