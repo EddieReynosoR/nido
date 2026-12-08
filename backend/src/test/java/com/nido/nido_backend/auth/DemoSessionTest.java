@@ -181,4 +181,19 @@ class DemoSessionTest {
         mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demoCookie))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void renewingADemoSessionDoesNotExtendItsExpiry() throws Exception {
+        MockHttpServletResponse demo = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andReturn()
+                .getResponse();
+        UUID userId = UUID.fromString(jwtService.extractUserId(
+                JsonPath.read(demo.getContentAsString(), "$.accessToken")));
+        Instant expiresAt = refreshTokenRepository.findByUserId(userId).orElseThrow().getExpiresAt();
+
+        mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demo.getCookie("refreshToken")))
+                .andExpect(status().isOk());
+
+        assertEquals(expiresAt, refreshTokenRepository.findByUserId(userId).orElseThrow().getExpiresAt());
+    }
 }
