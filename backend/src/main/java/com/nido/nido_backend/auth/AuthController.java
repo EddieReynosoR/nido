@@ -3,7 +3,7 @@ package com.nido.nido_backend.auth;
 import com.nido.nido_backend.auth.dto.TokensResponse;
 import com.nido.nido_backend.auth.dto.LoginRequest;
 import com.nido.nido_backend.refresh_token.dto.RefreshTokenDto;
-import com.nido.nido_backend.user.dto.RegisterUserDto;
+import com.nido.nido_backend.user.dto.RegisterUserRequest;
 import com.nido.nido_backend.user.UserEntity;
 import com.nido.nido_backend.refresh_token.RefreshTokenService;
 import com.nido.nido_backend.shared.util.CookieUtils;
@@ -28,8 +28,8 @@ public class AuthController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<UserEntity> register(@RequestBody RegisterUserDto registerUserDto) {
-        UserEntity user = authService.signup(registerUserDto);
+    public ResponseEntity<UserEntity> register(@RequestBody RegisterUserRequest registerUserRequest) {
+        UserEntity user = authService.signup(registerUserRequest);
 
         return ResponseEntity.ok(user);
     }
@@ -75,5 +75,17 @@ public class AuthController {
     @GetMapping("/csrf")
     public CsrfToken csrf(CsrfToken token) {
         return token;
+    }
+
+    @PostMapping("/demo")
+    public ResponseEntity<TokensResponse> demo() {
+        RefreshTokenDto refreshTokenDto = authService.signinDemo();
+        ResponseCookie cookie = cookieUtils.createRefreshTokenCookie(refreshTokenDto.getRefreshToken());
+
+        TokensResponse response = new TokensResponse(refreshTokenDto.getAccessToken(), refreshTokenDto.getExpiration());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(response);
     }
 }

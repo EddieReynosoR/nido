@@ -1,6 +1,6 @@
 package com.nido.nido_backend.user.dto;
 
-public class RegisterUserDto {
+public class RegisterUserRequest {
     private String firstName;
     private String lastName;
     private String email;

@@ -2,7 +2,7 @@ package com.nido.nido_backend.auth;
 
 import com.nido.nido_backend.auth.dto.LoginRequest;
 import com.nido.nido_backend.refresh_token.dto.RefreshTokenDto;
-import com.nido.nido_backend.user.dto.RegisterUserDto;
+import com.nido.nido_backend.user.dto.RegisterUserRequest;
 import com.nido.nido_backend.user.UserEntity;
 import com.nido.nido_backend.refresh_token.RefreshTokenService;
 import com.nido.nido_backend.user.UserService;
@@ -10,6 +10,8 @@ import jakarta.transaction.Transactional;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Service;
+
+import java.util.UUID;
 
 @Service
 public class AuthService {
@@ -25,8 +27,8 @@ public class AuthService {
         this.userService = userService;
     }
 
-    public UserEntity signup(RegisterUserDto input) {
-        return userService.saveUser(input);
+    public UserEntity signup(RegisterUserRequest input) {
+        return userService.saveUser(input, false);
     }
 
     public UserEntity authenticate(LoginRequest request) {
@@ -45,6 +47,31 @@ public class AuthService {
 
         UserEntity user = authenticate(request);
         refreshTokenService.deleleTokenByUserId(user.getUserId());
+
+        String accessToken = jwtService.generateToken(user.getUserId(), user.getEmail());
+        String refreshToken = refreshTokenService.createRefreshToken(user.getUserId());
+
+        RefreshTokenDto refreshTokenDto = new RefreshTokenDto();
+        refreshTokenDto.setAccessToken(accessToken);
+        refreshTokenDto.setExpiration(jwtService.extractExpiration(accessToken));
+        refreshTokenDto.setRefreshToken(refreshToken);
+
+        return refreshTokenDto;
+    }
+
+    public UserEntity signupDemo() {
+        RegisterUserRequest input = new RegisterUserRequest();
+        input.setFirstName("Demo");
+        input.setLastName("User");
+        input.setEmail("demo-" + UUID.randomUUID() + "@demo.nido");
+        input.setPassword(UUID.randomUUID().toString());
+
+        return userService.saveUser(input, true);
+    }
+
+    @Transactional
+    public RefreshTokenDto signinDemo() {
+        UserEntity user = signupDemo();
 
         String accessToken = jwtService.generateToken(user.getUserId(), user.getEmail());
         String refreshToken = refreshTokenService.createRefreshToken(user.getUserId());

@@ -45,6 +45,9 @@ public class UserEntity implements UserDetails {
     @Column(name = "updated_at", nullable = false, insertable = false)
     private Instant updatedAt;
 
+    @Column(name = "is_demo", nullable = false)
+    private boolean isDemo;
+
     public UUID getUserId() {
         return userId;
     }
@@ -117,4 +120,8 @@ public class UserEntity implements UserDetails {
     public Instant getDeletedAt() { return deletedAt; }
 
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+
+    public boolean isDemo() { return isDemo; }
+
+    public void setDemo(boolean demo) { isDemo = demo; }
 }
