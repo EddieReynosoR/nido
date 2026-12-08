@@ -86,13 +86,13 @@ public class RefreshTokenService {
         if (entity.getExpiresAt().isBefore(Instant.now()))
             throw new RefreshTokenExpiredException();
 
-        if (refreshTokenRepository.deleteByRefreshTokenId(entity.getRefreshTokenId()) == 0)
+        UUID userId = entity.getUserId();
+        boolean isDemo = userService.checkUserIsDemo(userId).orElse(false);
+
+        if (!isDemo && refreshTokenRepository.deleteByRefreshTokenId(entity.getRefreshTokenId()) == 0)
             throw new RefreshTokenInvalidException();
 
-        UUID userId = entity.getUserId();
         String email = userService.getUserEmail(userId)
-                .orElseThrow(AccountUnavailableException::new);
-        Boolean isDemo = userService.checkUserIsDemo(userId)
                 .orElseThrow(AccountUnavailableException::new);
 
         String accessToken = jwtService.generateToken(userId, email);
@@ -100,7 +100,7 @@ public class RefreshTokenService {
         RefreshTokenDto dto = new RefreshTokenDto();
         dto.setAccessToken(accessToken);
         dto.setExpiration(jwtService.extractExpiration(accessToken));
-        dto.setRefreshToken(createRefreshToken(userId, isDemo));
+        dto.setRefreshToken(isDemo ? refreshToken : createRefreshToken(userId, false));
         return dto;
     }
 

@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,8 +19,10 @@ import jakarta.servlet.http.Cookie;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Objects;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -157,5 +160,25 @@ class DemoSessionTest {
         Instant refreshExpiresAt = refreshTokenRepository.findByUserId(userId).orElseThrow().getExpiresAt();
 
         assertFalse(jwtService.extractExpiration(accessToken).toInstant().isAfter(refreshExpiresAt));
+    }
+
+    @Test
+    void renewingADemoSessionReturnsANewAccessTokenAndKeepsTheSameRefreshToken() throws Exception {
+        MockHttpServletResponse demo = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andReturn()
+                .getResponse();
+        Cookie demoCookie = demo.getCookie("refreshToken");
+        String userId = jwtService.extractUserId(JsonPath.read(demo.getContentAsString(), "$.accessToken"));
+
+        MockHttpServletResponse renewal = mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demoCookie))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse();
+        Cookie cookieAfterRenewal = Objects.requireNonNullElse(renewal.getCookie("refreshToken"), demoCookie);
+
+        assertEquals(userId, jwtService.extractUserId(JsonPath.read(renewal.getContentAsString(), "$.accessToken")));
+        assertEquals(demoCookie.getValue(), cookieAfterRenewal.getValue());
+        mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demoCookie))
+                .andExpect(status().isOk());
     }
 }
