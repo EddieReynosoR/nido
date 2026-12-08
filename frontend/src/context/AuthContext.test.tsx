@@ -15,6 +15,7 @@ vi.mock('sonner', () => ({
 
 vi.mock('@/api/auth', () => ({
   refresh: (...args: unknown[]) => refreshTokenAsync(...args),
+  demo: vi.fn(),
 }));
 
 vi.mock('@/hooks/use-csrf', () => ({
