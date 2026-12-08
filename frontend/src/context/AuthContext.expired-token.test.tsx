@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RequireAuth from '@/components/RequireAuth';
@@ -49,7 +49,24 @@ function SpaceContent() {
   );
 }
 
-function renderApp() {
+function SeveralSpaces() {
+  const { accessToken } = useAuth();
+  const first = useSpaceContent('space-1', accessToken);
+  const second = useSpaceContent('space-2', accessToken);
+  const third = useSpaceContent('space-3', accessToken);
+  return (
+    <ul>
+      {[first, second, third].flatMap(
+        ({ data }) =>
+          data?.topics.map((topic) => (
+            <li key={topic.topicId}>{topic.name}</li>
+          )) ?? []
+      )}
+    </ul>
+  );
+}
+
+function renderApp(page = <SpaceContent />) {
   const router = createMemoryRouter(
     [
       {
@@ -60,7 +77,7 @@ function renderApp() {
             children: [
               {
                 Component: RequireAuth,
-                children: [{ path: '/', element: <SpaceContent /> }],
+                children: [{ path: '/', element: page }],
               },
               { path: '/login', element: <p>Login screen</p> },
             ],
@@ -120,5 +137,54 @@ describe('AuthProvider expired access token', () => {
     expect(router.state.location.pathname).toBe('/login');
     expect(localStorage.getItem('isAuthenticated')).toBeNull();
     expect(await screen.findByText('Session expired')).toBeInTheDocument();
+  });
+
+  it('several requests rejected with expired_token at once renew the session only once', async () => {
+    let finishRenewal = () => {};
+    const renewal = new Promise<void>((resolve) => {
+      finishRenewal = resolve;
+    });
+    let refreshRequests = 0;
+    let rejectedRequests = 0;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/auth/refresh')) {
+          refreshRequests += 1;
+          if (refreshRequests === 1) return json({ accessToken: 'expired' });
+          await renewal;
+          return json({ accessToken: 'renewed' });
+        }
+        const spaceId = new URL(url).searchParams.get('spaceId');
+        const authorization = new Headers(init?.headers).get('Authorization');
+        if (authorization !== 'Bearer renewed') {
+          rejectedRequests += 1;
+          return json({ error: 'expired_token' }, 401);
+        }
+        return json({
+          topics: [
+            {
+              topicId: `topic-${spaceId}`,
+              name: `Topic of ${spaceId}`,
+              topics: [],
+              notes: [],
+            },
+          ],
+          notes: [],
+        });
+      })
+    );
+
+    renderApp(<SeveralSpaces />);
+
+    await waitFor(() => expect(rejectedRequests).toBe(3));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    finishRenewal();
+
+    expect(await screen.findByText('Topic of space-1')).toBeInTheDocument();
+    expect(screen.getByText('Topic of space-2')).toBeInTheDocument();
+    expect(screen.getByText('Topic of space-3')).toBeInTheDocument();
+    expect(refreshRequests).toBe(2);
   });
 });
