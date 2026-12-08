@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,5 +79,46 @@ class DemoSessionTest {
         mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(firstDemoCookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty());
+    }
+
+    @Test
+    void aDemoUserCannotSeeAnotherDemoUsersSpacesTopicsOrNotes() throws Exception {
+        String firstDemo = "Bearer " + JsonPath.read(mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        String secondDemo = "Bearer " + JsonPath.read(mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+
+        String spaceId = JsonPath.read(mockMvc.perform(post("/api/space/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, firstDemo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Biology\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.spaceId");
+
+        String topicId = JsonPath.read(mockMvc.perform(post("/api/topic/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, firstDemo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Cells\",\"color\":\"ff0000\",\"spaceId\":\"" + spaceId + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.topicId");
+
+        String noteId = JsonPath.read(mockMvc.perform(post("/api/note/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, firstDemo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Mitosis\",\"content\":[],\"spaceId\":\"" + spaceId
+                                + "\",\"topicId\":\"" + topicId + "\",\"isIntro\":false}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.noteId");
+
+        mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, secondDemo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty());
+
+        mockMvc.perform(get("/api/space/content").param("spaceId", spaceId)
+                        .header(HttpHeaders.AUTHORIZATION, secondDemo))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/note/" + noteId).header(HttpHeaders.AUTHORIZATION, secondDemo))
+                .andExpect(status().isNotFound());
     }
 }
