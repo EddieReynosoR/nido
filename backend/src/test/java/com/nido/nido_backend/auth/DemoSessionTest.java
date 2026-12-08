@@ -219,4 +219,25 @@ class DemoSessionTest {
         String accessToken = JsonPath.read(renewal, "$.accessToken");
         assertFalse(jwtService.extractExpiration(accessToken).toInstant().isAfter(demoEnd));
     }
+
+    @Test
+    void renewingADemoSessionAfterItsHourIsRejected() throws Exception {
+        MockHttpServletResponse demo = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andReturn()
+                .getResponse();
+        Cookie demoCookie = demo.getCookie("refreshToken");
+        UUID userId = UUID.fromString(jwtService.extractUserId(
+                JsonPath.read(demo.getContentAsString(), "$.accessToken")));
+
+        mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demoCookie))
+                .andExpect(status().isOk());
+
+        RefreshTokenEntity refreshToken = refreshTokenRepository.findByUserId(userId).orElseThrow();
+        refreshToken.setExpiresAt(Instant.now().minusSeconds(1));
+        refreshTokenRepository.saveAndFlush(refreshToken);
+
+        mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demoCookie))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("refresh_token_expired"));
+    }
 }
