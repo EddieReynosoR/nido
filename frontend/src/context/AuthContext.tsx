@@ -83,7 +83,9 @@ export function AuthProvider() {
   };
 
   const startDemo = () => {
-    executeDemo(csrfToken!, {
+    if (!csrfToken) return;
+
+    executeDemo(csrfToken, {
       onSuccess: (data) => {
         if (!isValidTokenResponse(data)) {
           toast.error('Demo response invalid', {
@@ -234,7 +236,15 @@ export function AuthProvider() {
 
   return (
     <AuthContext
-      value={{ accessToken, status, login, logout, startDemo, isLogin }}
+      value={{
+        accessToken,
+        status,
+        login,
+        logout,
+        startDemo,
+        canStartDemo: !!csrfToken,
+        isLogin,
+      }}
     >
       <Outlet />
       <Toaster

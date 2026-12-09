@@ -72,4 +72,25 @@ describe('LandingPage demo', () => {
       })
     );
   });
+
+  it('keeps the demo buttons disabled until the CSRF token is ready', async () => {
+    document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {}));
+    const user = userEvent.setup();
+    renderLandingPage();
+
+    const buttons = await screen.findAllByRole('button', {
+      name: 'Try the demo',
+    });
+    for (const button of buttons) {
+      expect(button).toBeDisabled();
+    }
+
+    await user.click(buttons[0]);
+
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/auth\/csrf$/),
+      expect.anything()
+    );
+  });
 });

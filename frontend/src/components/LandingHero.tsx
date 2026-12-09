@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { isDemoMode } from '@/lib/auth';
 
 export default function LandingHero() {
-  const { startDemo } = useAuth();
+  const { startDemo, canStartDemo } = useAuth();
 
   return (
     <section className="mx-auto flex max-w-6xl flex-1 flex-col items-center justify-center px-6 pb-18 text-center">
@@ -26,6 +26,7 @@ export default function LandingHero() {
             size="lg"
             className="cursor-pointer rounded-full px-7 text-base font-medium"
             onClick={startDemo}
+            disabled={!canStartDemo}
           >
             Try the demo
           </Button>

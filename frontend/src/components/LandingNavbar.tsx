@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { isDemoMode } from '@/lib/auth';
 
 export default function LandingNavbar() {
-  const { startDemo } = useAuth();
+  const { startDemo, canStartDemo } = useAuth();
 
   return (
     <header className="w-full">
@@ -22,6 +22,7 @@ export default function LandingNavbar() {
             <Button
               className="cursor-pointer rounded-full px-5 font-medium"
               onClick={startDemo}
+              disabled={!canStartDemo}
             >
               Try the demo
             </Button>
