@@ -30,12 +30,16 @@ public class JwtService {
     }
 
     public String generateToken(UUID userId, String email) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("email", email);
-        return createToken(claims, userId);
+        return generateToken(userId, email, expiration);
     }
 
-    private String createToken(Map<String, Object> claims, UUID userId) {
+    public String generateToken(UUID userId, String email, long expirationMs) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("email", email);
+        return createToken(claims, userId, expirationMs);
+    }
+
+    private String createToken(Map<String, Object> claims, UUID userId, long expiration) {
         return Jwts.builder()
                 .claims(claims)
                 .subject(userId.toString())

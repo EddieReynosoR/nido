@@ -16,6 +16,3 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-
-jwt:
-  expiration: 3600000

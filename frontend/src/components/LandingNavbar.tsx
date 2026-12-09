@@ -2,8 +2,12 @@ import { BookText } from 'lucide-react';
 import { Button } from './ui/button';
 import { Link } from 'react-router';
 import ThemeToogle from './ThemeToogle';
+import { useAuth } from '@/context/AuthContext';
+import { isDemoMode } from '@/lib/auth';
 
 export default function LandingNavbar() {
+  const { startDemo, canStartDemo } = useAuth();
+
   return (
     <header className="w-full">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
@@ -14,9 +18,19 @@ export default function LandingNavbar() {
 
         <div className="flex items-center gap-4">
           <Link to="/login">Login</Link>
-          <Button className="rounded-full px-5 font-medium" asChild>
-            <Link to="/signup">Sign up</Link>
-          </Button>
+          {isDemoMode() ? (
+            <Button
+              className="cursor-pointer rounded-full px-5 font-medium"
+              onClick={startDemo}
+              disabled={!canStartDemo}
+            >
+              Try the demo
+            </Button>
+          ) : (
+            <Button className="rounded-full px-5 font-medium" asChild>
+              <Link to="/signup">Sign up</Link>
+            </Button>
+          )}
           <ThemeToogle />
         </div>
       </nav>

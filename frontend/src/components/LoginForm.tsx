@@ -18,6 +18,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InputGroup } from './ui/input-group';
 import { useAuth } from '@/context/AuthContext';
+import { isDemoMode } from '@/lib/auth';
 
 export default function LoginForm() {
   const form = useForm<LoginSchema>({
@@ -30,7 +31,7 @@ export default function LoginForm() {
 
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
-  const { login, isLogin } = useAuth();
+  const { login, isLogin, startDemo, canStartDemo } = useAuth();
 
   const onSubmit = (data: LoginSchema) => {
     login({ email: data.email, password: data.password });
@@ -131,15 +132,29 @@ export default function LoginForm() {
       </form>
 
       <CardFooter className="justify-center">
-        <p className="text-sm text-muted-foreground">
-          Don&apos;t have an account?{' '}
-          <a
-            href="#"
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Sign up
-          </a>
-        </p>
+        {isDemoMode() ? (
+          <p className="text-sm text-muted-foreground">
+            Want to try Nido?{' '}
+            <button
+              type="button"
+              onClick={startDemo}
+              disabled={!canStartDemo}
+              className="cursor-pointer font-medium text-foreground underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Try the demo
+            </button>
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Don&apos;t have an account?{' '}
+            <a
+              href="#"
+              className="font-medium text-foreground underline-offset-4 hover:underline"
+            >
+              Sign up
+            </a>
+          </p>
+        )}
       </CardFooter>
     </Card>
   );

@@ -1,10 +1,14 @@
 import { Link } from 'react-router';
 import { Button } from './ui/button';
+import { useAuth } from '@/context/AuthContext';
+import { isDemoMode } from '@/lib/auth';
 
 export default function LandingHero() {
+  const { startDemo, canStartDemo } = useAuth();
+
   return (
-    <section className="mx-auto max-w-6xl px-6 pb-16 pt-8 text-center sm:pt-12">
-      <h1 className="mx-auto mt-6 max-w-3xl text-balance text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl md:text-7xl">
+    <section className="mx-auto flex max-w-6xl flex-1 flex-col items-center justify-center px-6 pb-18 text-center">
+      <h1 className="mx-auto max-w-3xl text-balance text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl md:text-7xl">
         All Your Learning.{' '}
         <span className="text-muted-foreground dark:text-muted-foreground/60">
           One Single Place.
@@ -17,13 +21,24 @@ export default function LandingHero() {
       </p>
 
       <div className="mt-8">
-        <Button
-          size="lg"
-          className="rounded-full px-7 text-base font-medium"
-          asChild
-        >
-          <Link to="/signup">Sign up</Link>
-        </Button>
+        {isDemoMode() ? (
+          <Button
+            size="lg"
+            className="cursor-pointer rounded-full px-7 text-base font-medium"
+            onClick={startDemo}
+            disabled={!canStartDemo}
+          >
+            Try the demo
+          </Button>
+        ) : (
+          <Button
+            size="lg"
+            className="rounded-full px-7 text-base font-medium"
+            asChild
+          >
+            <Link to="/signup">Sign up</Link>
+          </Button>
+        )}
       </div>
     </section>
   );

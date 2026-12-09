@@ -1,6 +1,6 @@
 package com.nido.nido_backend.user;
 
-import com.nido.nido_backend.user.dto.RegisterUserDto;
+import com.nido.nido_backend.user.dto.RegisterUserRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -21,18 +21,22 @@ public class UserService {
         return userRepository.findEmailByUserId(userId);
     }
 
+    public Optional<Boolean> checkUserIsDemo(UUID userId) {
+        return userRepository.findIsDemoByUserId(userId);
+    }
+
     public UserEntity findByEmail(String email) {
         return userRepository.findByEmail(email).orElseThrow(() -> new NoSuchElementException("No user found associated with the provided email address."));
     }
 
-    public UserEntity saveUser(RegisterUserDto input) {
+    public UserEntity saveUser(RegisterUserRequest input, boolean isDemo) {
         UserEntity user = new UserEntity();
 
         user.setFirstName(input.getFirstName());
         user.setLastName(input.getLastName());
         user.setEmail(input.getEmail());
         user.setPassword(encoder.encode(input.getPassword()));
-        user.setActive(true);
+        user.setDemo(isDemo);
 
         return userRepository.save(user);
     }

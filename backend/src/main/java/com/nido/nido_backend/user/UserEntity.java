@@ -34,9 +34,6 @@ public class UserEntity implements UserDetails {
 
     private String phone;
 
-    @Column(name = "is_active", nullable = false, insertable = false)
-    private Boolean isActive;
-
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
@@ -47,6 +44,9 @@ public class UserEntity implements UserDetails {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false, insertable = false)
     private Instant updatedAt;
+
+    @Column(name = "is_demo", nullable = false)
+    private boolean isDemo;
 
     public UUID getUserId() {
         return userId;
@@ -92,14 +92,6 @@ public class UserEntity implements UserDetails {
         this.phone = phone;
     }
 
-    public Boolean getActive() {
-        return isActive;
-    }
-
-    public void setActive(Boolean active) {
-        isActive = active;
-    }
-
     public Instant getCreatedAt() {
         return createdAt;
     }
@@ -128,4 +120,8 @@ public class UserEntity implements UserDetails {
     public Instant getDeletedAt() { return deletedAt; }
 
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+
+    public boolean isDemo() { return isDemo; }
+
+    public void setDemo(boolean demo) { isDemo = demo; }
 }

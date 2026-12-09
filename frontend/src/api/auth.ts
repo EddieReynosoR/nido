@@ -69,6 +69,18 @@ export function refresh(csrfToken: string) {
   );
 }
 
+export function demo(csrfToken: string) {
+  return executeFetch<TokenResponse>(
+    `${BASE_URL}/auth/demo`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'X-XSRF-TOKEN': csrfToken },
+    },
+    'There was an error starting the demo.'
+  );
+}
+
 export function logout(csrfToken: string) {
   return executeFetch<null>(
     `${BASE_URL}/auth/logout`,

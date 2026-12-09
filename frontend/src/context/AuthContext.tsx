@@ -15,6 +15,7 @@ import {
 import { useLogin } from '@/hooks/use-login';
 import { useCsrf } from '@/hooks/use-csrf';
 import { useLogout } from '@/hooks/use-logout';
+import { useDemo } from '@/hooks/use-demo';
 import { errorToast } from '@/lib/toast';
 import { isValidTokenResponse, getCookie, isAuthenticated } from '@/lib/auth';
 import { useRefreshToken } from '@/hooks/use-refresh-token';
@@ -22,7 +23,11 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { toast, Toaster } from 'sonner';
 import { ACTIVE_SPACE_KEY } from '@/lib/space';
 import { ApiError } from '@/lib/http';
-import { useAccountUnavailableHandler } from '@/context/QueryProviderContext';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useAccountUnavailableHandler,
+  useExpiredTokenHandler,
+} from '@/context/QueryProviderContext';
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -35,6 +40,7 @@ export function AuthProvider() {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const from = location.state?.from?.pathname ?? '/';
 
@@ -42,6 +48,7 @@ export function AuthProvider() {
   const { mutateAsync: refreshTokenAsync } = useRefreshToken();
   const { mutate: executeLogin, isPending: isLogin } = useLogin();
   const { mutate: executeLogout } = useLogout();
+  const { mutate: executeDemo } = useDemo();
 
   const finishLogout = useCallback(() => {
     localStorage.removeItem('isAuthenticated');
@@ -71,6 +78,32 @@ export function AuthProvider() {
       },
       onError: (error) => {
         errorToast({ id: 'auth-login-error', error });
+      },
+    });
+  };
+
+  const startDemo = () => {
+    if (!csrfToken) return;
+
+    executeDemo(csrfToken, {
+      onSuccess: (data) => {
+        if (!isValidTokenResponse(data)) {
+          toast.error('Demo response invalid', {
+            description: 'Demo response was invalid, please try again',
+            position: 'bottom-right',
+          });
+          return;
+        }
+
+        queryClient.removeQueries();
+        localStorage.removeItem(ACTIVE_SPACE_KEY);
+        localStorage.setItem('isAuthenticated', 'true');
+        setAccessToken(data.accessToken);
+        setStatus('authed');
+        navigate('/');
+      },
+      onError: (error) => {
+        errorToast({ id: 'auth-demo-error', error });
       },
     });
   };
@@ -107,7 +140,7 @@ export function AuthProvider() {
           ? navigator.locks.request('nido-auth-refresh', run)
           : run();
 
-      refreshPromise
+      return refreshPromise
         .then((data) => {
           if (!isValidTokenResponse(data)) {
             finishLogout();
@@ -128,6 +161,25 @@ export function AuthProvider() {
     },
     [refreshTokenAsync, finishLogout]
   );
+
+  const isRenewing = useRef(false);
+
+  const renewSession = useCallback(() => {
+    if (!csrfToken || isRenewing.current) return;
+    isRenewing.current = true;
+    refreshSession(csrfToken).finally(() => {
+      isRenewing.current = false;
+    });
+  }, [csrfToken, refreshSession]);
+
+  useExpiredTokenHandler(renewSession);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    queryClient.refetchQueries({
+      predicate: (query) => query.state.status === 'error',
+    });
+  }, [accessToken, queryClient]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -183,7 +235,17 @@ export function AuthProvider() {
   }, [getCsrf, refreshSession, csrfToken]);
 
   return (
-    <AuthContext value={{ accessToken, status, login, logout, isLogin }}>
+    <AuthContext
+      value={{
+        accessToken,
+        status,
+        login,
+        logout,
+        startDemo,
+        canStartDemo: !!csrfToken,
+        isLogin,
+      }}
+    >
       <Outlet />
       <Toaster
         style={

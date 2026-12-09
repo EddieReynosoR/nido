@@ -7,6 +7,7 @@ import com.nido.nido_backend.refresh_token.exception.RefreshTokenExpiredExceptio
 import com.nido.nido_backend.refresh_token.exception.RefreshTokenInvalidException;
 import com.nido.nido_backend.user.UserService;
 import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -17,7 +18,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -26,14 +26,20 @@ public class RefreshTokenService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtService jwtService;
     private final UserService userService;
+    private final long demoUserExp;
 
-    public RefreshTokenService(RefreshTokenRepository refreshTokenRepository, JwtService jwtService, UserService userService) {
+    public RefreshTokenService(
+            RefreshTokenRepository refreshTokenRepository,
+            JwtService jwtService,
+            UserService userService,
+            @Value("${demo.user.expiration}") long demoUserExp) {
         this.refreshTokenRepository = refreshTokenRepository;
         this.jwtService = jwtService;
         this.userService = userService;
+        this.demoUserExp = demoUserExp;
     }
 
-    public String createRefreshToken(UUID userId) {
+    public String createRefreshToken(UUID userId, boolean isDemo) {
         RefreshTokenEntity refreshToken = new RefreshTokenEntity();
 
         String rawToken = generateRefreshToken();
@@ -41,7 +47,11 @@ public class RefreshTokenService {
 
         refreshToken.setUserId(userId);
         refreshToken.setTokenHash(tokenHash);
-        refreshToken.setExpiresAt(Instant.now().plus(Duration.ofDays(7)));
+        refreshToken.setExpiresAt(
+            isDemo ?
+                Instant.now().plus(Duration.ofMillis(demoUserExp)) :
+                Instant.now().plus(Duration.ofDays(7))
+        );
 
         refreshTokenRepository.save(refreshToken);
 
@@ -86,19 +96,26 @@ public class RefreshTokenService {
         if (entity.getExpiresAt().isBefore(Instant.now()))
             throw new RefreshTokenExpiredException();
 
-        if (refreshTokenRepository.deleteByRefreshTokenId(entity.getRefreshTokenId()) == 0)
+        UUID userId = entity.getUserId();
+        boolean isDemo = userService.checkUserIsDemo(userId).orElse(false);
+
+        if (!isDemo && refreshTokenRepository.deleteByRefreshTokenId(entity.getRefreshTokenId()) == 0)
             throw new RefreshTokenInvalidException();
 
-        UUID userId = entity.getUserId();
         String email = userService.getUserEmail(userId)
                 .orElseThrow(AccountUnavailableException::new);
 
-        String accessToken = jwtService.generateToken(userId, email);
+        String accessToken = isDemo ?
+                jwtService.generateToken(
+                        userId,
+                        email,
+                        Duration.between(Instant.now(), entity.getExpiresAt()).toMillis())
+                : jwtService.generateToken(userId, email);
 
         RefreshTokenDto dto = new RefreshTokenDto();
         dto.setAccessToken(accessToken);
         dto.setExpiration(jwtService.extractExpiration(accessToken));
-        dto.setRefreshToken(createRefreshToken(userId));
+        dto.setRefreshToken(isDemo ? refreshToken : createRefreshToken(userId, false));
         return dto;
     }
 
