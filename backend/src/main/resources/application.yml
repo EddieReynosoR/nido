@@ -34,3 +34,4 @@ jwt:
 demo:
   user:
     expiration: 3600000
+  enabled: ${DEMO_ENABLED:false}

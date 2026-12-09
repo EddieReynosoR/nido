@@ -14,3 +14,5 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+demo:
+  enabled: ${DEMO_ENABLED:true}

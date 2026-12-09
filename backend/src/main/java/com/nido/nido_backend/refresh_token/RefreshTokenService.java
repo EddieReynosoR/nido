@@ -7,6 +7,7 @@ import com.nido.nido_backend.refresh_token.exception.RefreshTokenExpiredExceptio
 import com.nido.nido_backend.refresh_token.exception.RefreshTokenInvalidException;
 import com.nido.nido_backend.user.UserService;
 import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -17,7 +18,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -26,11 +26,17 @@ public class RefreshTokenService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtService jwtService;
     private final UserService userService;
+    private final long demoUserExp;
 
-    public RefreshTokenService(RefreshTokenRepository refreshTokenRepository, JwtService jwtService, UserService userService) {
+    public RefreshTokenService(
+            RefreshTokenRepository refreshTokenRepository,
+            JwtService jwtService,
+            UserService userService,
+            @Value("${demo.user.expiration}") long demoUserExp) {
         this.refreshTokenRepository = refreshTokenRepository;
         this.jwtService = jwtService;
         this.userService = userService;
+        this.demoUserExp = demoUserExp;
     }
 
     public String createRefreshToken(UUID userId, boolean isDemo) {
@@ -41,7 +47,11 @@ public class RefreshTokenService {
 
         refreshToken.setUserId(userId);
         refreshToken.setTokenHash(tokenHash);
-        refreshToken.setExpiresAt(isDemo ? Instant.now().plus(Duration.ofHours(1)) : Instant.now().plus(Duration.ofDays(7)));
+        refreshToken.setExpiresAt(
+            isDemo ?
+                Instant.now().plus(Duration.ofMillis(demoUserExp)) :
+                Instant.now().plus(Duration.ofDays(7))
+        );
 
         refreshTokenRepository.save(refreshToken);
 

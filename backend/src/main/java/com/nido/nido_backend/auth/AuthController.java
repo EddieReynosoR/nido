@@ -76,16 +76,4 @@ public class AuthController {
     public CsrfToken csrf(CsrfToken token) {
         return token;
     }
-
-    @PostMapping("/demo")
-    public ResponseEntity<TokensResponse> demo() {
-        RefreshTokenDto refreshTokenDto = authService.signinDemo();
-        ResponseCookie cookie = cookieUtils.createRefreshTokenCookie(refreshTokenDto.getRefreshToken());
-
-        TokensResponse response = new TokensResponse(refreshTokenDto.getAccessToken(), refreshTokenDto.getExpiration());
-
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookie.toString())
-                .body(response);
-    }
 }
