@@ -6,10 +6,10 @@ import com.nido.nido_backend.refresh_token.exception.RefreshTokenExpiredExceptio
 import com.nido.nido_backend.refresh_token.exception.RefreshTokenInvalidException;
 import com.nido.nido_backend.shared.exception.AccountUnavailableException;
 import com.nido.nido_backend.user.UserService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -41,8 +41,13 @@ class RefreshTokenServiceTest {
     @Mock
     private UserService userService;
 
-    @InjectMocks
     private RefreshTokenService refreshTokenService;
+
+    @BeforeEach
+    void setUp() {
+        refreshTokenService = new RefreshTokenService(
+                refreshTokenRepository, jwtService, userService, Duration.ofHours(1).toMillis());
+    }
 
     @Test
     void throwsAccountUnavailableWhenTheRefreshTokenUserIsSoftDeleted() {
