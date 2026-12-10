@@ -1,6 +1,7 @@
 package com.nido.nido_backend.auth;
 
 import com.nido.nido_backend.auth.dto.LoginRequest;
+import com.nido.nido_backend.demo.DemoContentSeeder;
 import com.nido.nido_backend.refresh_token.dto.RefreshTokenDto;
 import com.nido.nido_backend.user.dto.RegisterUserRequest;
 import com.nido.nido_backend.user.UserEntity;
@@ -20,6 +21,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final UserService userService;
+    private final DemoContentSeeder demoContentSeeder;
 
     private final long demoUserExp;
 
@@ -28,11 +30,13 @@ public class AuthService {
             JwtService jwtService,
             RefreshTokenService refreshTokenService,
             UserService userService,
+            DemoContentSeeder demoContentSeeder,
             @Value("${demo.user.expiration}") long demoUserExp) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.userService = userService;
+        this.demoContentSeeder = demoContentSeeder;
         this.demoUserExp = demoUserExp;
     }
 
@@ -81,6 +85,7 @@ public class AuthService {
     @Transactional
     public RefreshTokenDto signinDemo() {
         UserEntity user = signupDemo();
+        demoContentSeeder.seed(user.getUserId().toString());
 
         String accessToken = jwtService.generateToken(user.getUserId(), user.getEmail(), demoUserExp);
         String refreshToken = refreshTokenService.createRefreshToken(user.getUserId(), true);

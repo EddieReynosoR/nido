@@ -69,8 +69,7 @@ class DemoSessionTest {
         String accessToken = JsonPath.read(response, "$.accessToken");
 
         mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content").isEmpty());
+                .andExpect(status().isOk());
 
         UUID userId = UUID.fromString(jwtService.extractUserId(accessToken));
         UserEntity user = userRepository.findByUserId(userId).orElseThrow();
@@ -123,7 +122,7 @@ class DemoSessionTest {
 
         mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, secondDemo))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content").isEmpty());
+                .andExpect(jsonPath("$.content[?(@.spaceId == '" + spaceId + "')]").isEmpty());
 
         mockMvc.perform(get("/api/space/content").param("spaceId", spaceId)
                         .header(HttpHeaders.AUTHORIZATION, secondDemo))
