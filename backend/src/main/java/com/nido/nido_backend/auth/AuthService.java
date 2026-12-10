@@ -77,7 +77,6 @@ public class AuthService {
         input.setFirstName("Demo");
         input.setLastName("User");
         input.setEmail("demo-" + UUID.randomUUID() + "@demo.nido");
-        input.setPassword(UUID.randomUUID().toString());
 
         return userService.saveUser(input, true);
     }

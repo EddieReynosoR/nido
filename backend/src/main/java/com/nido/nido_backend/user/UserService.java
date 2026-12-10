@@ -11,10 +11,12 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder encoder;
+    private final String demoPasswordHash;
 
     public UserService(UserRepository userRepository, PasswordEncoder encoder) {
         this.userRepository = userRepository;
         this.encoder = encoder;
+        this.demoPasswordHash = encoder.encode(UUID.randomUUID().toString());
     }
 
     public Optional<String> getUserEmail(UUID userId) {
@@ -35,7 +37,7 @@ public class UserService {
         user.setFirstName(input.getFirstName());
         user.setLastName(input.getLastName());
         user.setEmail(input.getEmail());
-        user.setPassword(encoder.encode(input.getPassword()));
+        user.setPassword(isDemo ? demoPasswordHash : encoder.encode(input.getPassword()));
         user.setDemo(isDemo);
 
         return userRepository.save(user);
