@@ -31,7 +31,7 @@ export default function LoginForm() {
 
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
-  const { login, isLogin, startDemo, canStartDemo } = useAuth();
+  const { login, isLogin, startDemo, canStartDemo, isStartingDemo } = useAuth();
 
   const onSubmit = (data: LoginSchema) => {
     login({ email: data.email, password: data.password });
@@ -138,10 +138,11 @@ export default function LoginForm() {
             <button
               type="button"
               onClick={startDemo}
-              disabled={!canStartDemo}
-              className="cursor-pointer font-medium text-foreground underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!canStartDemo || isStartingDemo}
+              className="inline-flex cursor-pointer items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Try the demo
+              {isStartingDemo && <Loader2 className="size-4 animate-spin" />}
+              {isStartingDemo ? 'Preparing your demo...' : 'Try the demo'}
             </button>
           </p>
         ) : (
