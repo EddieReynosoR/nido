@@ -27,6 +27,14 @@
                     "content": "An instance type sets how much CPU, memory, storage and network capacity a virtual server gets. Types are grouped into families, each tuned for a kind of workload."
                   },
                   {
+                    "type": "image",
+                    "props": {
+                      "url": "/demo/data-center-racks.jpg",
+                      "name": "data-center-racks.jpg",
+                      "caption": "Server racks in a data center. Photo: PiDatacenters, CC BY-SA 4.0, via Wikimedia Commons"
+                    }
+                  },
+                  {
                     "type": "heading",
                     "props": {
                       "level": 3
@@ -184,6 +192,14 @@
                     "content": "An image is a read-only template with your application and everything it needs to run. A container is a running instance of an image."
                   },
                   {
+                    "type": "image",
+                    "props": {
+                      "url": "/demo/docker-deployment.png",
+                      "name": "docker-deployment.png",
+                      "caption": "A container behind an Nginx proxy, storing its data in a separate database"
+                    }
+                  },
+                  {
                     "type": "heading",
                     "props": {
                       "level": 3
@@ -323,6 +339,14 @@
                   {
                     "type": "paragraph",
                     "content": "A firewall decides which network traffic is allowed through, based on a set of rules."
+                  },
+                  {
+                    "type": "image",
+                    "props": {
+                      "url": "/demo/firewall-dmz.svg",
+                      "name": "firewall-dmz.svg",
+                      "caption": "A firewall separating the internet, a DMZ and the internal network"
+                    }
                   },
                   {
                     "type": "heading",
