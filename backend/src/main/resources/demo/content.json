@@ -1,0 +1,463 @@
+[
+  {
+    "name": "AWS",
+    "topics": [
+      {
+        "name": "Compute",
+        "color": "ff9900",
+        "notes": [],
+        "topics": [
+          {
+            "name": "EC2",
+            "color": "ff9900",
+            "topics": [],
+            "notes": [
+              {
+                "title": "Instance types",
+                "content": [
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 2
+                    },
+                    "content": "EC2 instance types"
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": "An instance type sets how much CPU, memory, storage and network capacity a virtual server gets. Types are grouped into families, each tuned for a kind of workload."
+                  },
+                  {
+                    "type": "image",
+                    "props": {
+                      "url": "/demo/data-center-racks.jpg",
+                      "name": "data-center-racks.jpg",
+                      "caption": "Server racks in a data center. Photo: PiDatacenters, CC BY-SA 4.0, via Wikimedia Commons"
+                    }
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "Reading a name"
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": "In m7g.large, m is the family, 7 is the generation, g means it runs on an AWS Graviton processor, and large is the size."
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "Common families"
+                  },
+                  {
+                    "type": "table",
+                    "content": {
+                      "type": "tableContent",
+                      "rows": [
+                        {
+                          "cells": [
+                            "Family",
+                            "Optimized for",
+                            "Typical use"
+                          ]
+                        },
+                        {
+                          "cells": [
+                            "t",
+                            "Burstable, low cost",
+                            "Dev servers, small sites"
+                          ]
+                        },
+                        {
+                          "cells": [
+                            "m",
+                            "General purpose",
+                            "Web and application servers"
+                          ]
+                        },
+                        {
+                          "cells": [
+                            "c",
+                            "Compute",
+                            "Batch jobs, encoding"
+                          ]
+                        },
+                        {
+                          "cells": [
+                            "r",
+                            "Memory",
+                            "Databases, caches"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "Ways to pay"
+                  },
+                  {
+                    "type": "bulletListItem",
+                    "content": "On-Demand: pay for what you run, with no commitment."
+                  },
+                  {
+                    "type": "bulletListItem",
+                    "content": "Savings Plans: commit to a level of usage for one or three years in exchange for a discount."
+                  },
+                  {
+                    "type": "bulletListItem",
+                    "content": "Spot: use spare capacity at a large discount, but AWS can reclaim it with a two-minute warning."
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "Launch one from the CLI"
+                  },
+                  {
+                    "type": "codeBlock",
+                    "props": {
+                      "language": "bash"
+                    },
+                    "content": "aws ec2 run-instances \\\n  --image-id <ami-id> \\\n  --instance-type t3.micro \\\n  --count 1"
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "Study checklist"
+                  },
+                  {
+                    "type": "checkListItem",
+                    "props": {
+                      "checked": true
+                    },
+                    "content": "Explain what each part of an instance name means"
+                  },
+                  {
+                    "type": "checkListItem",
+                    "props": {
+                      "checked": false
+                    },
+                    "content": "Pick a family for a database workload"
+                  },
+                  {
+                    "type": "checkListItem",
+                    "props": {
+                      "checked": false
+                    },
+                    "content": "Compare On-Demand, Savings Plans and Spot"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "DevOps",
+    "topics": [
+      {
+        "name": "Containers",
+        "color": "2496ed",
+        "notes": [],
+        "topics": [
+          {
+            "name": "Docker",
+            "color": "2496ed",
+            "topics": [],
+            "notes": [
+              {
+                "title": "Images and containers",
+                "content": [
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 2
+                    },
+                    "content": "Images and containers"
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": "An image is a read-only template with your application and everything it needs to run. A container is a running instance of an image."
+                  },
+                  {
+                    "type": "image",
+                    "props": {
+                      "url": "/demo/docker-deployment.png",
+                      "name": "docker-deployment.png",
+                      "caption": "A container behind an Nginx proxy, storing its data in a separate database"
+                    }
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "Key ideas"
+                  },
+                  {
+                    "type": "bulletListItem",
+                    "content": "An image is built in layers, and unchanged layers are reused from the cache."
+                  },
+                  {
+                    "type": "bulletListItem",
+                    "content": "Many containers can run from the same image."
+                  },
+                  {
+                    "type": "bulletListItem",
+                    "content": "Changes made inside a container are lost when it is removed, unless they are written to a volume."
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "A small Dockerfile"
+                  },
+                  {
+                    "type": "codeBlock",
+                    "props": {
+                      "language": "dockerfile"
+                    },
+                    "content": "FROM node:22-alpine\nWORKDIR /app\nCOPY package.json ./\nRUN npm install\nCOPY . .\nCMD [\"node\", \"server.js\"]"
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "Everyday commands"
+                  },
+                  {
+                    "type": "table",
+                    "content": {
+                      "type": "tableContent",
+                      "rows": [
+                        {
+                          "cells": [
+                            "Command",
+                            "What it does"
+                          ]
+                        },
+                        {
+                          "cells": [
+                            "docker build -t my-app .",
+                            "Builds an image from the Dockerfile"
+                          ]
+                        },
+                        {
+                          "cells": [
+                            "docker run -p 3000:3000 my-app",
+                            "Starts a container and publishes a port"
+                          ]
+                        },
+                        {
+                          "cells": [
+                            "docker ps",
+                            "Lists running containers"
+                          ]
+                        },
+                        {
+                          "cells": [
+                            "docker logs <container>",
+                            "Shows what a container has printed"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "Study checklist"
+                  },
+                  {
+                    "type": "checkListItem",
+                    "props": {
+                      "checked": true
+                    },
+                    "content": "Explain the difference between an image and a container"
+                  },
+                  {
+                    "type": "checkListItem",
+                    "props": {
+                      "checked": false
+                    },
+                    "content": "Write a Dockerfile for a small app"
+                  },
+                  {
+                    "type": "checkListItem",
+                    "props": {
+                      "checked": false
+                    },
+                    "content": "Keep data between restarts with a volume"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Cybersecurity",
+    "topics": [
+      {
+        "name": "Network security",
+        "color": "d32f2f",
+        "notes": [],
+        "topics": [
+          {
+            "name": "Firewalls",
+            "color": "d32f2f",
+            "topics": [],
+            "notes": [
+              {
+                "title": "Firewall types",
+                "content": [
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 2
+                    },
+                    "content": "Firewall types"
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": "A firewall decides which network traffic is allowed through, based on a set of rules."
+                  },
+                  {
+                    "type": "image",
+                    "props": {
+                      "url": "/demo/firewall-dmz.svg",
+                      "name": "firewall-dmz.svg",
+                      "caption": "A firewall separating the internet, a DMZ and the internal network"
+                    }
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "The main kinds"
+                  },
+                  {
+                    "type": "table",
+                    "content": {
+                      "type": "tableContent",
+                      "rows": [
+                        {
+                          "cells": [
+                            "Type",
+                            "What it inspects",
+                            "Trade-off"
+                          ]
+                        },
+                        {
+                          "cells": [
+                            "Packet filtering",
+                            "Addresses, ports and protocol",
+                            "Fast, but looks at each packet on its own"
+                          ]
+                        },
+                        {
+                          "cells": [
+                            "Stateful",
+                            "The state of each connection",
+                            "Smarter, but uses more memory"
+                          ]
+                        },
+                        {
+                          "cells": [
+                            "Web application (WAF)",
+                            "HTTP requests",
+                            "Blocks attacks such as SQL injection, but only protects web traffic"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "Good practices"
+                  },
+                  {
+                    "type": "bulletListItem",
+                    "content": "Deny everything by default and allow only what is needed."
+                  },
+                  {
+                    "type": "bulletListItem",
+                    "content": "Restrict administrative ports, such as SSH, to known addresses."
+                  },
+                  {
+                    "type": "bulletListItem",
+                    "content": "Review the rules regularly and remove the ones nobody uses."
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "Example rules with ufw"
+                  },
+                  {
+                    "type": "codeBlock",
+                    "props": {
+                      "language": "bash"
+                    },
+                    "content": "sudo ufw default deny incoming\nsudo ufw default allow outgoing\nsudo ufw allow from 203.0.113.10 to any port 22 proto tcp\nsudo ufw allow 443/tcp\nsudo ufw enable"
+                  },
+                  {
+                    "type": "heading",
+                    "props": {
+                      "level": 3
+                    },
+                    "content": "Study checklist"
+                  },
+                  {
+                    "type": "checkListItem",
+                    "props": {
+                      "checked": true
+                    },
+                    "content": "Explain what makes a firewall stateful"
+                  },
+                  {
+                    "type": "checkListItem",
+                    "props": {
+                      "checked": false
+                    },
+                    "content": "Write rules that expose only HTTPS"
+                  },
+                  {
+                    "type": "checkListItem",
+                    "props": {
+                      "checked": false
+                    },
+                    "content": "Describe when a WAF is worth adding"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

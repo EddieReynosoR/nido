@@ -1,4 +1,4 @@
-import { BookText } from 'lucide-react';
+import { BookText, Loader2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Link } from 'react-router';
 import ThemeToogle from './ThemeToogle';
@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { isDemoMode } from '@/lib/auth';
 
 export default function LandingNavbar() {
-  const { startDemo, canStartDemo } = useAuth();
+  const { startDemo, canStartDemo, isStartingDemo } = useAuth();
 
   return (
     <header className="w-full">
@@ -22,9 +22,10 @@ export default function LandingNavbar() {
             <Button
               className="cursor-pointer rounded-full px-5 font-medium"
               onClick={startDemo}
-              disabled={!canStartDemo}
+              disabled={!canStartDemo || isStartingDemo}
             >
-              Try the demo
+              {isStartingDemo && <Loader2 className="size-4 animate-spin" />}
+              {isStartingDemo ? 'Preparing your demo...' : 'Try the demo'}
             </Button>
           ) : (
             <Button className="rounded-full px-5 font-medium" asChild>

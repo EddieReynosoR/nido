@@ -48,7 +48,7 @@ export function AuthProvider() {
   const { mutateAsync: refreshTokenAsync } = useRefreshToken();
   const { mutate: executeLogin, isPending: isLogin } = useLogin();
   const { mutate: executeLogout } = useLogout();
-  const { mutate: executeDemo } = useDemo();
+  const { mutate: executeDemo, isPending: isStartingDemo } = useDemo();
 
   const finishLogout = useCallback(() => {
     localStorage.removeItem('isAuthenticated');
@@ -243,6 +243,7 @@ export function AuthProvider() {
         logout,
         startDemo,
         canStartDemo: !!csrfToken,
+        isStartingDemo,
         isLogin,
       }}
     >

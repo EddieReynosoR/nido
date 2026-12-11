@@ -10,6 +10,7 @@ export interface AuthContextType {
   logout: () => void;
   startDemo: () => void;
   canStartDemo: boolean;
+  isStartingDemo: boolean;
   isLogin: boolean;
 }
 
