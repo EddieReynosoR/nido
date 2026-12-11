@@ -56,9 +56,18 @@ public class DemoContentSeeder {
         }
     }
 
-    private record DemoSpace(String name, List<DemoTopic> topics) {}
+    private record DemoSpace(String name, List<DemoTopic> topics) {
+        DemoSpace {
+            topics = topics == null ? List.of() : topics;
+        }
+    }
 
-    private record DemoTopic(String name, String color, List<DemoTopic> topics, List<DemoNote> notes) {}
+    private record DemoTopic(String name, String color, List<DemoTopic> topics, List<DemoNote> notes) {
+        DemoTopic {
+            topics = topics == null ? List.of() : topics;
+            notes = notes == null ? List.of() : notes;
+        }
+    }
 
     private record DemoNote(String title, JsonNode content) {}
 }
