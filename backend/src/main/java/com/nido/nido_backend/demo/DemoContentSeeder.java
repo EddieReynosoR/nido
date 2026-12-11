@@ -23,17 +23,17 @@ public class DemoContentSeeder {
     private final SpaceService spaceService;
     private final TopicService topicService;
     private final NoteService noteService;
-    private final ObjectMapper objectMapper;
+    private final List<DemoSpace> content;
 
     public DemoContentSeeder(SpaceService spaceService, TopicService topicService, NoteService noteService, ObjectMapper objectMapper) {
         this.spaceService = spaceService;
         this.topicService = topicService;
         this.noteService = noteService;
-        this.objectMapper = objectMapper;
+        this.content = readContent(objectMapper);
     }
 
     public void seed(String userId) {
-        for (DemoSpace space : readContent()) {
+        for (DemoSpace space : content) {
             UUID spaceId = spaceService.createSpace(space.name(), userId).spaceId();
             space.topics().forEach(topic -> createTopic(topic, spaceId, null, userId));
         }
@@ -48,7 +48,7 @@ public class DemoContentSeeder {
         topic.topics().forEach(child -> createTopic(child, spaceId, topicId.toString(), userId));
     }
 
-    private List<DemoSpace> readContent() {
+    private static List<DemoSpace> readContent(ObjectMapper objectMapper) {
         try (InputStream input = new ClassPathResource("demo/content.json").getInputStream()) {
             return objectMapper.readValue(input, new TypeReference<>() {});
         } catch (IOException e) {
