@@ -153,7 +153,10 @@ export function AuthProvider() {
           setStatus('authed');
         })
         .catch((error: Error) => {
-          if (localStorage.getItem('isDemoSession') === 'true') {
+          if (
+            localStorage.getItem('isDemoSession') === 'true' &&
+            !(error instanceof TypeError)
+          ) {
             errorToast({
               id: 'demo-ended',
               error,

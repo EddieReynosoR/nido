@@ -182,4 +182,35 @@ describe('AuthProvider demo ended', () => {
     ).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
   });
+
+  it('a demo that cannot reach the server does not show the demo ended message', async () => {
+    let offline = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (offline) {
+          throw new TypeError('Failed to fetch');
+        }
+        if (url.endsWith('/auth/demo')) {
+          return json({ accessToken: 'demo-access-token' });
+        }
+        return json({ topics: [], notes: [] });
+      })
+    );
+    const user = userEvent.setup();
+    renderApp('/login');
+    await user.click(
+      await screen.findByRole('button', { name: 'Try the demo' })
+    );
+    await screen.findByText('Inside the app');
+    cleanup();
+    offline = true;
+
+    renderApp('/');
+
+    expect(
+      await screen.findByText('Unable to reach the server')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
+  });
 });
