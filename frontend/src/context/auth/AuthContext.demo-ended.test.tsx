@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { toast } from 'sonner';
@@ -75,6 +75,42 @@ describe('AuthProvider demo ended', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Try the demo' })
     );
+
+    expect(await screen.findByText('Your demo has ended')).toBeInTheDocument();
+    expect(
+      screen.getByText('Start a new demo or sign in to continue.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Session expired')).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('opening Nido after the demo expired shows the demo ended message', async () => {
+    let expired = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/demo')) {
+          return json({ accessToken: 'demo-access-token' });
+        }
+        if (url.endsWith('/auth/refresh')) {
+          return json({ error: 'refresh_token_expired' }, 401);
+        }
+        if (expired) {
+          return json({ error: 'expired_token' }, 401);
+        }
+        return json({ topics: [], notes: [] });
+      })
+    );
+    const user = userEvent.setup();
+    renderApp('/login');
+    await user.click(
+      await screen.findByRole('button', { name: 'Try the demo' })
+    );
+    await screen.findByText('Inside the app');
+    cleanup();
+    expired = true;
+
+    const router = renderApp('/');
 
     expect(await screen.findByText('Your demo has ended')).toBeInTheDocument();
     expect(
