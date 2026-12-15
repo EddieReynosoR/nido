@@ -227,4 +227,30 @@ describe('AuthProvider demo ended', () => {
     expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
   });
+
+  it('signing in with a regular account after a demo does not show the demo ended message when that session expires', async () => {
+    localStorage.setItem('isDemoSession', 'true');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/login')) {
+          return json({ accessToken: 'regular-access-token' });
+        }
+        if (url.endsWith('/auth/refresh')) {
+          return json({ error: 'refresh_token_expired' }, 401);
+        }
+        return json({ error: 'expired_token' }, 401);
+      })
+    );
+    const user = userEvent.setup();
+    const router = renderApp('/login');
+
+    await user.type(await screen.findByLabelText('Email'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Password'), 'password123');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByText('Session expired')).toBeInTheDocument();
+    expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+  });
 });

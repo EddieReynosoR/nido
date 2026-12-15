@@ -73,6 +73,7 @@ export function AuthProvider() {
           return;
         }
 
+        localStorage.removeItem(DEMO_SESSION_KEY);
         localStorage.setItem(AUTHENTICATED_KEY, 'true');
         setAccessToken(data.accessToken);
         setStatus('authed');
