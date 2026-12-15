@@ -213,4 +213,18 @@ describe('AuthProvider demo ended', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
   });
+
+  it('a regular session that cannot be renewed does not show the demo ended message', async () => {
+    localStorage.setItem('isAuthenticated', 'true');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ error: 'refresh_token_expired' }, 401))
+    );
+
+    const router = renderApp('/');
+
+    expect(await screen.findByText('Session expired')).toBeInTheDocument();
+    expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+  });
 });
