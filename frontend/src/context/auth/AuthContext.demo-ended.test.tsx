@@ -214,6 +214,35 @@ describe('AuthProvider demo ended', () => {
     expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
   });
 
+  it('a demo whose renewal fails with a server error does not show the demo ended message', async () => {
+    let failing = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/demo')) {
+          return json({ accessToken: 'demo-access-token' });
+        }
+        if (failing && url.endsWith('/auth/refresh')) {
+          return json({ error: 'internal_error' }, 500);
+        }
+        return json({ topics: [], notes: [] });
+      })
+    );
+    const user = userEvent.setup();
+    renderApp('/login');
+    await user.click(
+      await screen.findByRole('button', { name: 'Try the demo' })
+    );
+    await screen.findByText('Inside the app');
+    cleanup();
+    failing = true;
+
+    renderApp('/');
+
+    expect(await screen.findByText('Server error')).toBeInTheDocument();
+    expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
+  });
+
   it('a regular session that cannot be renewed does not show the demo ended message', async () => {
     localStorage.setItem('isAuthenticated', 'true');
     vi.stubGlobal(

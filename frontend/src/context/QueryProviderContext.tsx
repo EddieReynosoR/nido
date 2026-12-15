@@ -15,7 +15,8 @@ import {
 import { Outlet } from 'react-router';
 import { ApiError } from '@/lib/http';
 import { errorToast } from '@/lib/toast';
-import { DEMO_SESSION_KEY, LOGIN_MUTATION_KEY } from '@/constants/const';
+import { LOGIN_MUTATION_KEY } from '@/constants/const';
+import { isDemoSession } from '@/lib/auth';
 
 type RegisterHandler = (handler: () => void) => () => void;
 
@@ -80,7 +81,7 @@ export default function QueryProviderContext() {
         !handled
       ) {
         handled = true;
-        if (localStorage.getItem(DEMO_SESSION_KEY) === 'true') {
+        if (isDemoSession()) {
           errorToast({
             id: 'demo-ended',
             error,

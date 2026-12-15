@@ -17,7 +17,12 @@ import { useCsrf } from '@/hooks/use-csrf';
 import { useLogout } from '@/hooks/use-logout';
 import { useDemo } from '@/hooks/use-demo';
 import { errorToast } from '@/lib/toast';
-import { isValidTokenResponse, getCookie, isAuthenticated } from '@/lib/auth';
+import {
+  isValidTokenResponse,
+  getCookie,
+  isAuthenticated,
+  isDemoSession,
+} from '@/lib/auth';
 import { useRefreshToken } from '@/hooks/use-refresh-token';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { toast, Toaster } from 'sonner';
@@ -156,8 +161,10 @@ export function AuthProvider() {
         })
         .catch((error: Error) => {
           if (
-            localStorage.getItem(DEMO_SESSION_KEY) === 'true' &&
-            !(error instanceof TypeError)
+            isDemoSession() &&
+            error instanceof ApiError &&
+            (error.code === 'refresh_token_expired' ||
+              error.code === 'refresh_token_invalid')
           ) {
             errorToast({
               id: 'demo-ended',
