@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { Button } from './ui/button';
 import { Loader2 } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { isDemoMode } from '@/lib/auth';
 
 export default function LandingHero() {

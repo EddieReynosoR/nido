@@ -16,6 +16,7 @@ import { Outlet } from 'react-router';
 import { ApiError } from '@/lib/http';
 import { errorToast } from '@/lib/toast';
 import { LOGIN_MUTATION_KEY } from '@/constants/const';
+import { isDemoSession } from '@/lib/auth';
 
 type RegisterHandler = (handler: () => void) => () => void;
 
@@ -80,11 +81,20 @@ export default function QueryProviderContext() {
         !handled
       ) {
         handled = true;
-        errorToast({
-          id: 'account-unavailable',
-          error,
-          title: 'Your account is no longer available',
-        });
+        if (isDemoSession()) {
+          errorToast({
+            id: 'demo-ended',
+            error,
+            title: 'Your demo has ended',
+            customMessage: 'Start a new demo or sign in to continue.',
+          });
+        } else {
+          errorToast({
+            id: 'account-unavailable',
+            error,
+            title: 'Your account is no longer available',
+          });
+        }
         notifyAccountUnavailable();
         client.clear();
       }

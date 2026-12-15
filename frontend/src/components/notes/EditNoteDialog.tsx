@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { addNoteSchema, type AddNoteSchema } from '@/lib/note-schema';
 import { useRenameNote } from '@/hooks/notes/use-note';
 import { useLastValue } from '@/hooks/use-last-value';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import type { NoteTreeItem } from '@/types/note.types';
 
 type EditNoteDialogProps = {

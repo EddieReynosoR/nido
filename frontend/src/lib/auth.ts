@@ -1,4 +1,5 @@
 import { type TokenResponse } from '@/types/auth.types';
+import { AUTHENTICATED_KEY, DEMO_SESSION_KEY } from '@/constants/const';
 
 export function isValidTokenResponse(
   data: TokenResponse | null
@@ -30,7 +31,11 @@ export const getCookie = (name: string): string | undefined => {
 };
 
 export const isAuthenticated = (): boolean => {
-  return localStorage.getItem('isAuthenticated') === 'true';
+  return localStorage.getItem(AUTHENTICATED_KEY) === 'true';
+};
+
+export const isDemoSession = (): boolean => {
+  return localStorage.getItem(DEMO_SESSION_KEY) === 'true';
 };
 
 export const isDemoMode = (): boolean => {

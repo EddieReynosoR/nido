@@ -3,7 +3,7 @@ import { Navigate, useParams } from 'react-router';
 import NoteEditor from '@/components/notes/NoteEditor';
 import NoteMessage from '@/components/notes/NoteMessage';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { useSpace } from '@/context/SpaceContext';
 import { useCreateNote, useNote } from '@/hooks/notes/use-note';
 import {

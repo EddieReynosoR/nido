@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RequireAuth from '@/components/RequireAuth';
-import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { AuthProvider, useAuth } from '@/context/auth/AuthContext';
 import QueryProviderContext from '@/context/QueryProviderContext';
 import { useSpaceContent } from '@/hooks/spaces/use-space-content';
 

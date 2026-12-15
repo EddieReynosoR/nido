@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RequireAuth from '@/components/RequireAuth';
-import { AuthProvider } from '@/context/AuthContext';
+import { AuthProvider } from '@/context/auth/AuthContext';
 import QueryProviderContext from '@/context/QueryProviderContext';
 import LoginPage from '@/pages/LoginPage';
 

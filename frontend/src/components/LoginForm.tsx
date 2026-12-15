@@ -17,7 +17,7 @@ import { Controller } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InputGroup } from './ui/input-group';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { isDemoMode } from '@/lib/auth';
 
 export default function LoginForm() {
@@ -84,12 +84,14 @@ export default function LoginForm() {
                 >
                   <div className="flex items-center justify-between">
                     <FieldLabel htmlFor="password">Password</FieldLabel>
-                    <a
-                      href="#"
-                      className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      Forgot password?
-                    </a>
+                    {!isDemoMode() && (
+                      <a
+                        href="#"
+                        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        Forgot password?
+                      </a>
+                    )}
                   </div>
                   <InputGroup className="relative">
                     <Input

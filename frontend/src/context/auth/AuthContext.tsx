@@ -17,11 +17,17 @@ import { useCsrf } from '@/hooks/use-csrf';
 import { useLogout } from '@/hooks/use-logout';
 import { useDemo } from '@/hooks/use-demo';
 import { errorToast } from '@/lib/toast';
-import { isValidTokenResponse, getCookie, isAuthenticated } from '@/lib/auth';
+import {
+  isValidTokenResponse,
+  getCookie,
+  isAuthenticated,
+  isDemoSession,
+} from '@/lib/auth';
 import { useRefreshToken } from '@/hooks/use-refresh-token';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { toast, Toaster } from 'sonner';
 import { ACTIVE_SPACE_KEY } from '@/lib/space';
+import { AUTHENTICATED_KEY, DEMO_SESSION_KEY } from '@/constants/const';
 import { ApiError } from '@/lib/http';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -51,7 +57,8 @@ export function AuthProvider() {
   const { mutate: executeDemo, isPending: isStartingDemo } = useDemo();
 
   const finishLogout = useCallback(() => {
-    localStorage.removeItem('isAuthenticated');
+    localStorage.removeItem(AUTHENTICATED_KEY);
+    localStorage.removeItem(DEMO_SESSION_KEY);
     localStorage.removeItem(ACTIVE_SPACE_KEY);
     setAccessToken(null);
     navigate('/login');
@@ -71,7 +78,8 @@ export function AuthProvider() {
           return;
         }
 
-        localStorage.setItem('isAuthenticated', 'true');
+        localStorage.removeItem(DEMO_SESSION_KEY);
+        localStorage.setItem(AUTHENTICATED_KEY, 'true');
         setAccessToken(data.accessToken);
         setStatus('authed');
         navigate(from);
@@ -97,7 +105,8 @@ export function AuthProvider() {
 
         queryClient.removeQueries();
         localStorage.removeItem(ACTIVE_SPACE_KEY);
-        localStorage.setItem('isAuthenticated', 'true');
+        localStorage.setItem(AUTHENTICATED_KEY, 'true');
+        localStorage.setItem(DEMO_SESSION_KEY, 'true');
         setAccessToken(data.accessToken);
         setStatus('authed');
         navigate('/');
@@ -151,7 +160,19 @@ export function AuthProvider() {
           setStatus('authed');
         })
         .catch((error: Error) => {
-          if (!(
+          if (
+            isDemoSession() &&
+            error instanceof ApiError &&
+            (error.code === 'refresh_token_expired' ||
+              error.code === 'refresh_token_invalid')
+          ) {
+            errorToast({
+              id: 'demo-ended',
+              error,
+              title: 'Your demo has ended',
+              customMessage: 'Start a new demo or sign in to continue.',
+            });
+          } else if (!(
             error instanceof ApiError && error.code === 'account_unavailable'
           )) {
             errorToast({ id: 'auth-refresh-error', error });
@@ -183,7 +204,7 @@ export function AuthProvider() {
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== 'isAuthenticated') return;
+      if (event.key !== AUTHENTICATED_KEY) return;
 
       if (event.newValue === null) {
         finishLogout();

@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RequireAuth from '@/components/RequireAuth';
-import { AuthProvider } from '@/context/AuthContext';
+import { AuthProvider } from '@/context/auth/AuthContext';
 import QueryProviderContext from '@/context/QueryProviderContext';
 import { ACTIVE_SPACE_KEY } from '@/lib/space';
 import LandingPage from '@/pages/LandingPage';

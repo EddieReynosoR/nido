@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { addNoteSchema, type AddNoteSchema } from '@/lib/note-schema';
 import { buildRootNoteRequest, buildTopicNoteRequest } from '@/lib/note';
 import { useCreateNote } from '@/hooks/notes/use-note';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { useSpace } from '@/context/SpaceContext';
 import type { Topic } from '@/types/topic.types';
 
