@@ -43,7 +43,7 @@ import { getEmailFromToken } from '@/lib/auth';
 import { toggleTheme } from '@/lib/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSpace } from '@/context/SpaceContext';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { useSpaceContent } from '@/hooks/spaces/use-space-content';
 import { toast } from 'sonner';
 

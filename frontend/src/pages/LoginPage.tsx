@@ -1,6 +1,6 @@
 import Loader from '@/components/Loader';
 import LoginForm from '@/components/LoginForm';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { Navigate } from 'react-router';
 
 export default function LoginPage() {

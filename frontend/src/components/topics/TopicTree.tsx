@@ -23,7 +23,7 @@ import EditTopicDialog from '@/components/topics/EditTopicDialog';
 import TopicTreeItem from '@/components/topics/TopicTreeItem';
 import NoteTreeItem from '@/components/notes/NoteTreeItem';
 import { SidebarMenu } from '@/components/ui/sidebar';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { useDeleteNote, useTopicNote } from '@/hooks/notes/use-note';
 import { useDeleteTopic, useReparent } from '@/hooks/topics/use-topic';
 import { canDrop, findNoteTopicPath, findTopicPath } from '@/lib/topic-tree';

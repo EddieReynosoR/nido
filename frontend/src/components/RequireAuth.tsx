@@ -1,4 +1,4 @@
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
 export default function RequireAuth() {

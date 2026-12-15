@@ -16,7 +16,7 @@ import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import { addSpaceSchema, type AddSpaceSchema } from '@/lib/space-schema';
 import { useEditSpace } from '@/hooks/use-space';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { errorToast } from '@/lib/toast';

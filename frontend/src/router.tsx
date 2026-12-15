@@ -5,7 +5,7 @@ import LoginPage from './pages/LoginPage';
 import App from './App';
 
 import QueryProviderContext from './context/QueryProviderContext';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider } from './context/auth/AuthContext';
 import { SpaceProvider } from './context/SpaceContext';
 import RequireAuth from './components/RequireAuth';
 import LandingPage from './pages/LandingPage';

@@ -2,7 +2,7 @@ import { BookText, Loader2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Link } from 'react-router';
 import ThemeToogle from './ThemeToogle';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { isDemoMode } from '@/lib/auth';
 
 export default function LandingNavbar() {

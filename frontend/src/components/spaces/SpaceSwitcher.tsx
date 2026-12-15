@@ -22,7 +22,7 @@ import DeleteSpaceDialog from './DeleteSpaceDialog';
 import EditSpaceDialog from './EditSpaceDialog';
 import { useSpace } from '@/context/SpaceContext';
 import { useDeleteSpaceWithUndo } from '@/hooks/use-space';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { cn } from '@/lib/utils';
 
 const isMac =

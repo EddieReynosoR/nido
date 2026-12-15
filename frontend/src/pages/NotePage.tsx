@@ -1,7 +1,7 @@
 import { Navigate, useParams } from 'react-router';
 import NoteEditor from '@/components/notes/NoteEditor';
 import NoteMessage from '@/components/notes/NoteMessage';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { useSpace } from '@/context/SpaceContext';
 import { useNote } from '@/hooks/notes/use-note';
 import { useSpaceContent } from '@/hooks/spaces/use-space-content';

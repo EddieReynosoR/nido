@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { FileText, Folder, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { useSpace } from '@/context/SpaceContext';
 import { useNoteTabs } from '@/hooks/notes/use-note-tabs';
 import { useSpaceContent } from '@/hooks/spaces/use-space-content';

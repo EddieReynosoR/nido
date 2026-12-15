@@ -5,7 +5,7 @@ import '@blocknote/shadcn/style.css';
 import { useTheme } from '@/hooks/use-theme';
 import { useEffect, useRef, useState } from 'react';
 import { useSaveNoteContent } from '@/hooks/notes/use-note';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { cn } from '@/lib/utils';
 import NoteTabs from '@/components/notes/NoteTabs';
 

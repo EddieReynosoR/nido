@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/http';
 import { renderSidebar, resetServerContent } from '@/test/topic-tree-utils';
 import { server } from '@/test/topic-tree-mocks';
 
-vi.mock('@/context/AuthContext', async () =>
+vi.mock('@/context/auth/AuthContext', async () =>
   (await import('@/test/topic-tree-mocks')).authMock()
 );
 

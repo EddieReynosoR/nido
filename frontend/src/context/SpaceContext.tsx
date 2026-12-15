@@ -9,7 +9,7 @@ import {
 import type { Space, SpaceContextType } from '@/types/space.types';
 import { Outlet } from 'react-router';
 import { useSpaces } from '@/hooks/use-space';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/auth/AuthContext';
 import { ACTIVE_SPACE_KEY } from '@/lib/space';
 import { NoteTabsProvider } from '@/context/NoteTabsContext';
 
