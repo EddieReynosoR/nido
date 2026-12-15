@@ -80,11 +80,20 @@ export default function QueryProviderContext() {
         !handled
       ) {
         handled = true;
-        errorToast({
-          id: 'account-unavailable',
-          error,
-          title: 'Your account is no longer available',
-        });
+        if (localStorage.getItem('isDemoSession') === 'true') {
+          errorToast({
+            id: 'demo-ended',
+            error,
+            title: 'Your demo has ended',
+            customMessage: 'Start a new demo or sign in to continue.',
+          });
+        } else {
+          errorToast({
+            id: 'account-unavailable',
+            error,
+            title: 'Your account is no longer available',
+          });
+        }
         notifyAccountUnavailable();
         client.clear();
       }

@@ -155,4 +155,31 @@ describe('AuthProvider demo ended', () => {
     expect(screen.queryByText('Session expired')).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
   });
+
+  it('a demo erased while the app is in use shows the demo ended message instead of account unavailable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/demo')) {
+          return json({ accessToken: 'demo-access-token' });
+        }
+        return json({ error: 'account_unavailable' }, 401);
+      })
+    );
+    const user = userEvent.setup();
+    const router = renderApp('/login');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Try the demo' })
+    );
+
+    expect(await screen.findByText('Your demo has ended')).toBeInTheDocument();
+    expect(
+      screen.getByText('Start a new demo or sign in to continue.')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Your account is no longer available')
+    ).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+  });
 });
