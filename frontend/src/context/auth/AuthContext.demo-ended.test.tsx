@@ -1,0 +1,86 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { toast } from 'sonner';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import RequireAuth from '@/components/RequireAuth';
+import { AuthProvider, useAuth } from '@/context/auth/AuthContext';
+import QueryProviderContext from '@/context/QueryProviderContext';
+import { useSpaceContent } from '@/hooks/spaces/use-space-content';
+import LoginPage from '@/pages/LoginPage';
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status });
+}
+
+function SpaceContent() {
+  const { accessToken } = useAuth();
+  useSpaceContent('space-1', accessToken);
+  return <p>Inside the app</p>;
+}
+
+function renderApp(initialPath: string) {
+  const router = createMemoryRouter(
+    [
+      {
+        Component: QueryProviderContext,
+        children: [
+          {
+            Component: AuthProvider,
+            children: [
+              {
+                Component: RequireAuth,
+                children: [{ path: '/', element: <SpaceContent /> }],
+              },
+              { path: '/login', Component: LoginPage },
+            ],
+          },
+        ],
+      },
+    ],
+    { initialEntries: [initialPath] }
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+describe('AuthProvider demo ended', () => {
+  beforeEach(() => {
+    document.cookie = 'XSRF-TOKEN=csrf';
+    vi.stubEnv('VITE_DEMO_MODE', 'true');
+  });
+
+  afterEach(() => {
+    toast.dismiss();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('a demo whose hour passes while the app is in use goes to login with the demo ended message', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/demo')) {
+          return json({ accessToken: 'demo-access-token' });
+        }
+        if (url.endsWith('/auth/refresh')) {
+          return json({ error: 'refresh_token_expired' }, 401);
+        }
+        return json({ error: 'expired_token' }, 401);
+      })
+    );
+    const user = userEvent.setup();
+    const router = renderApp('/login');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Try the demo' })
+    );
+
+    expect(await screen.findByText('Your demo has ended')).toBeInTheDocument();
+    expect(
+      screen.getByText('Start a new demo or sign in to continue.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Session expired')).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+  });
+});

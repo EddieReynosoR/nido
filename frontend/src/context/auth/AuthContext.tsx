@@ -52,6 +52,7 @@ export function AuthProvider() {
 
   const finishLogout = useCallback(() => {
     localStorage.removeItem('isAuthenticated');
+    localStorage.removeItem('isDemoSession');
     localStorage.removeItem(ACTIVE_SPACE_KEY);
     setAccessToken(null);
     navigate('/login');
@@ -98,6 +99,7 @@ export function AuthProvider() {
         queryClient.removeQueries();
         localStorage.removeItem(ACTIVE_SPACE_KEY);
         localStorage.setItem('isAuthenticated', 'true');
+        localStorage.setItem('isDemoSession', 'true');
         setAccessToken(data.accessToken);
         setStatus('authed');
         navigate('/');
@@ -151,7 +153,14 @@ export function AuthProvider() {
           setStatus('authed');
         })
         .catch((error: Error) => {
-          if (!(
+          if (localStorage.getItem('isDemoSession') === 'true') {
+            errorToast({
+              id: 'demo-ended',
+              error,
+              title: 'Your demo has ended',
+              customMessage: 'Start a new demo or sign in to continue.',
+            });
+          } else if (!(
             error instanceof ApiError && error.code === 'account_unavailable'
           )) {
             errorToast({ id: 'auth-refresh-error', error });
