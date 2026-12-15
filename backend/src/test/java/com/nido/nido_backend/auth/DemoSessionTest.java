@@ -16,6 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
 
 import java.time.Instant;
@@ -50,6 +51,9 @@ class DemoSessionTest {
 
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Test
     void startingADemoWithoutCredentialsReturnsAnAccessTokenAndARefreshCookie() throws Exception {
@@ -238,5 +242,22 @@ class DemoSessionTest {
         mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demoCookie))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("refresh_token_expired"));
+    }
+
+    @Test
+    void renewingTheSessionOfAnErasedDemoIsRejectedAsAnInvalidRefreshToken() throws Exception {
+        MockHttpServletResponse demo = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andReturn()
+                .getResponse();
+        UUID userId = UUID.fromString(jwtService.extractUserId(
+                JsonPath.read(demo.getContentAsString(), "$.accessToken")));
+
+        userRepository.deleteById(userId);
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demo.getCookie("refreshToken")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("refresh_token_invalid"));
     }
 }
