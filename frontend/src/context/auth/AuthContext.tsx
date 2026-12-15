@@ -22,6 +22,7 @@ import { useRefreshToken } from '@/hooks/use-refresh-token';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { toast, Toaster } from 'sonner';
 import { ACTIVE_SPACE_KEY } from '@/lib/space';
+import { AUTHENTICATED_KEY, DEMO_SESSION_KEY } from '@/constants/const';
 import { ApiError } from '@/lib/http';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -51,8 +52,8 @@ export function AuthProvider() {
   const { mutate: executeDemo, isPending: isStartingDemo } = useDemo();
 
   const finishLogout = useCallback(() => {
-    localStorage.removeItem('isAuthenticated');
-    localStorage.removeItem('isDemoSession');
+    localStorage.removeItem(AUTHENTICATED_KEY);
+    localStorage.removeItem(DEMO_SESSION_KEY);
     localStorage.removeItem(ACTIVE_SPACE_KEY);
     setAccessToken(null);
     navigate('/login');
@@ -72,7 +73,7 @@ export function AuthProvider() {
           return;
         }
 
-        localStorage.setItem('isAuthenticated', 'true');
+        localStorage.setItem(AUTHENTICATED_KEY, 'true');
         setAccessToken(data.accessToken);
         setStatus('authed');
         navigate(from);
@@ -98,8 +99,8 @@ export function AuthProvider() {
 
         queryClient.removeQueries();
         localStorage.removeItem(ACTIVE_SPACE_KEY);
-        localStorage.setItem('isAuthenticated', 'true');
-        localStorage.setItem('isDemoSession', 'true');
+        localStorage.setItem(AUTHENTICATED_KEY, 'true');
+        localStorage.setItem(DEMO_SESSION_KEY, 'true');
         setAccessToken(data.accessToken);
         setStatus('authed');
         navigate('/');
@@ -154,7 +155,7 @@ export function AuthProvider() {
         })
         .catch((error: Error) => {
           if (
-            localStorage.getItem('isDemoSession') === 'true' &&
+            localStorage.getItem(DEMO_SESSION_KEY) === 'true' &&
             !(error instanceof TypeError)
           ) {
             errorToast({
@@ -195,7 +196,7 @@ export function AuthProvider() {
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== 'isAuthenticated') return;
+      if (event.key !== AUTHENTICATED_KEY) return;
 
       if (event.newValue === null) {
         finishLogout();
