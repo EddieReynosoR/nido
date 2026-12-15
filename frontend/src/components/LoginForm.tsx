@@ -84,12 +84,14 @@ export default function LoginForm() {
                 >
                   <div className="flex items-center justify-between">
                     <FieldLabel htmlFor="password">Password</FieldLabel>
-                    <a
-                      href="#"
-                      className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      Forgot password?
-                    </a>
+                    {!isDemoMode() && (
+                      <a
+                        href="#"
+                        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        Forgot password?
+                      </a>
+                    )}
                   </div>
                   <InputGroup className="relative">
                     <Input
