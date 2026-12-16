@@ -294,4 +294,32 @@ class DemoSessionTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("refresh_token_invalid"));
     }
+
+    @Test
+    void loggingOutOfARegularAccountKeepsItAndAllowsSigningInAgain() throws Exception {
+        String credentials = "{\"email\":\"ana@example.com\",\"password\":\"password123\"}";
+        mockMvc.perform(post("/auth/signup").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Ana\",\"lastName\":\"Lopez\","
+                                + "\"email\":\"ana@example.com\",\"password\":\"password123\"}"))
+                .andExpect(status().isOk());
+        Cookie sessionCookie = mockMvc.perform(post("/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(credentials))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getCookie("refreshToken");
+
+        mockMvc.perform(post("/auth/logout").with(csrf()).cookie(sessionCookie))
+                .andExpect(status().isNoContent());
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post("/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(credentials))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+    }
 }
