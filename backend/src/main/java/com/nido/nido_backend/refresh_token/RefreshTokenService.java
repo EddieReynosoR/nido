@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -80,6 +81,15 @@ public class RefreshTokenService {
             return;
 
         String tokenHash = hashToken(rawToken);
+        Optional<RefreshTokenEntity> entity = refreshTokenRepository.findByTokenHash(tokenHash);
+
+        if (entity.isPresent()) {
+            UUID userId = entity.get().getUserId();
+
+            if (userService.checkUserIsDemo(userId).orElse(false)) {
+                userService.deleteUser(userId);
+            }
+        }
 
         refreshTokenRepository.deleteByTokenHash(tokenHash);
     }

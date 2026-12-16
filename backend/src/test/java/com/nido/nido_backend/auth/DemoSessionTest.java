@@ -260,4 +260,21 @@ class DemoSessionTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("refresh_token_invalid"));
     }
+
+    @Test
+    void loggingOutOfADemoRejectsItsAccessTokenAsAccountUnavailable() throws Exception {
+        MockHttpServletResponse demo = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andReturn()
+                .getResponse();
+        String accessToken = JsonPath.read(demo.getContentAsString(), "$.accessToken");
+
+        mockMvc.perform(post("/auth/logout").with(csrf()).cookie(demo.getCookie("refreshToken")))
+                .andExpect(status().isNoContent());
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("account_unavailable"));
+    }
 }

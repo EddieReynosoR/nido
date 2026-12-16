@@ -1,9 +1,11 @@
 package com.nido.nido_backend.user;
 
 import com.nido.nido_backend.user.dto.RegisterUserRequest;
+import jakarta.transaction.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
 
 @Service
@@ -41,5 +43,11 @@ public class UserService {
         user.setDemo(isDemo);
 
         return userRepository.save(user);
+    }
+
+    @Transactional
+    public void deleteUser(UUID userId) {
+        userRepository.findByUserId(userId)
+                .ifPresent(user -> user.setDeletedAt(Instant.now()));
     }
 }
