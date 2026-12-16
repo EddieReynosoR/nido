@@ -277,4 +277,21 @@ class DemoSessionTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("account_unavailable"));
     }
+
+    @Test
+    void loggingOutOfADemoRejectsRenewingItsSession() throws Exception {
+        Cookie demoCookie = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andReturn()
+                .getResponse()
+                .getCookie("refreshToken");
+
+        mockMvc.perform(post("/auth/logout").with(csrf()).cookie(demoCookie))
+                .andExpect(status().isNoContent());
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demoCookie))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("refresh_token_invalid"));
+    }
 }
