@@ -13,4 +13,5 @@ export const revealOnHoverSub =
 
 export const LOGIN_MUTATION_KEY = ['login'] as const;
 export const DEMO_SESSION_KEY = 'isDemoSession';
+export const DEMO_ENDED_TOAST_ID = 'demo-ended';
 export const AUTHENTICATED_KEY = 'isAuthenticated';

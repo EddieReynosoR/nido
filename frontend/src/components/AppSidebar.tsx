@@ -39,6 +39,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { errorToast } from '@/lib/toast';
+import { DEMO_ENDED_TOAST_ID } from '@/constants/const';
 import { getEmailFromToken } from '@/lib/auth';
 import { toggleTheme } from '@/lib/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -105,7 +106,7 @@ export default function AppSidebar() {
 
       toast
         .getToasts()
-        .filter((t) => t.id !== 'demo-ended')
+        .filter((t) => t.id !== DEMO_ENDED_TOAST_ID)
         .forEach((t) => toast.dismiss(t.id));
     };
   }, []);
