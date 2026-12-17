@@ -11,7 +11,7 @@ import SpaceSwitcher, {
   SpaceSwitcherSkeleton,
 } from '@/components/spaces/SpaceSwitcher';
 import AddSpaceForm from '@/components/spaces/AddSpaceForm';
-import TopicTree from '@/components/topics/TopicTree';
+import TopicTree from '@/components/topics/TopicTree/TopicTree';
 import AddRootItemDialog from '@/components/spaces/AddRootItemDialog';
 import {
   DropdownMenu,

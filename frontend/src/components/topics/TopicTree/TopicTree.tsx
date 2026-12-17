@@ -20,7 +20,7 @@ import DeleteNoteDialog from '@/components/notes/DeleteNoteDialog';
 import DeleteTopicDialog from '@/components/topics/DeleteTopicDialog';
 import EditNoteDialog from '@/components/notes/EditNoteDialog';
 import EditTopicDialog from '@/components/topics/EditTopicDialog';
-import TopicTreeItem from '@/components/topics/TopicTreeItem';
+import TopicTreeItem from '@/components/topics/TopicTree/TopicTreeItem';
 import NoteTreeItem from '@/components/notes/NoteTreeItem';
 import { SidebarMenu } from '@/components/ui/sidebar';
 import { useAuth } from '@/context/auth/AuthContext';

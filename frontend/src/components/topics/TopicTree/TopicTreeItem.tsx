@@ -14,7 +14,7 @@ import {
   SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import type { Topic, TopicTreeItemProps } from '@/types/topic.types';
-import { TopicActions } from './TopicActions';
+import { TopicActions } from '../TopicActions';
 import NoteTreeItem from '@/components/notes/NoteTreeItem';
 import { useTopicDnd } from '@/hooks/topics/use-topic-dnd';
 import { useTopicSelection } from '@/hooks/topics/use-topic-selection';
