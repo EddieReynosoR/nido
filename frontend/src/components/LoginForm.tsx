@@ -38,7 +38,7 @@ export default function LoginForm() {
   };
 
   return (
-    <Card className="w-full max-w-md min-w-[450px]">
+    <Card className="w-full max-w-md">
       <CardHeader className="space-y-1 text-center">
         <CardTitle className="text-2xl font-semibold tracking-tight text-balance">
           Welcome back
