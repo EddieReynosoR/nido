@@ -350,4 +350,30 @@ describe('AuthProvider demo ended', () => {
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
   });
+
+  it('a demo logout that fails does not show the demo ended message', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/demo')) {
+          return json({ accessToken: 'demo-access-token' });
+        }
+        if (url.endsWith('/auth/logout')) {
+          return json({ error: 'internal_error' }, 500);
+        }
+        return json({ content: [] });
+      })
+    );
+    const user = userEvent.setup();
+    renderHome();
+    await user.click(
+      await screen.findByRole('button', { name: 'Try the demo' })
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+
+    expect(await screen.findByText('Could not log out')).toBeInTheDocument();
+    expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
+  });
 });
