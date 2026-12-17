@@ -128,6 +128,14 @@ export function AuthProvider() {
 
     executeLogout(csrfToken!, {
       onSuccess: () => {
+        if (isDemoSession()) {
+          errorToast({
+            id: 'demo-ended',
+            error: new Error('Demo ended'),
+            title: 'Your demo has ended',
+            customMessage: 'Start a new demo or sign in to continue.',
+          });
+        }
         finishLogout();
       },
       onError: (error) => {
