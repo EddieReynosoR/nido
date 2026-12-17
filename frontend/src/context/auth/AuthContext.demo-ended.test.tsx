@@ -345,6 +345,8 @@ describe('AuthProvider demo ended', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
 
     expect(await screen.findByText('Your demo has ended')).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(screen.getByText('Your demo has ended')).toBeInTheDocument();
     expect(
       screen.getByText('Start a new demo or sign in to continue.')
     ).toBeInTheDocument();

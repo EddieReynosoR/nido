@@ -103,10 +103,10 @@ export default function AppSidebar() {
       timers.forEach((timer) => clearTimeout(timer));
       timers.clear();
 
-      if (toast.getToasts().length === 0) return;
-
-      const toasts = toast.getToasts();
-      toasts.forEach((t) => toast.dismiss(t.id));
+      toast
+        .getToasts()
+        .filter((t) => t.id !== 'demo-ended')
+        .forEach((t) => toast.dismiss(t.id));
     };
   }, []);
 
