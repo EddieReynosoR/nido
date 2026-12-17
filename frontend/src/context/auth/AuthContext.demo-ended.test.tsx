@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { toast } from 'sonner';
@@ -374,6 +374,33 @@ describe('AuthProvider demo ended', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
 
     expect(await screen.findByText('Could not log out')).toBeInTheDocument();
+    expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
+  });
+
+  it('logging out of a regular account does not show the demo ended message', async () => {
+    localStorage.setItem('isDemoSession', 'true');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/login')) {
+          return json({ accessToken: 'regular-access-token' });
+        }
+        if (url.endsWith('/auth/logout')) {
+          return new Response(null, { status: 204 });
+        }
+        return json({ content: [] });
+      })
+    );
+    const user = userEvent.setup();
+    const router = renderHome();
+    await user.type(await screen.findByLabelText('Email'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Password'), 'password123');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
     expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
   });
 });
