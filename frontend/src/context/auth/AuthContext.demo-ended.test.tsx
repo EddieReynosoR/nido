@@ -1,12 +1,15 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '@/App';
 import RequireAuth from '@/components/RequireAuth';
 import { AuthProvider, useAuth } from '@/context/auth/AuthContext';
 import QueryProviderContext from '@/context/QueryProviderContext';
+import { SpaceProvider } from '@/context/SpaceContext';
 import { useSpaceContent } from '@/hooks/spaces/use-space-content';
+import HomePage from '@/pages/HomePage';
 import LoginPage from '@/pages/LoginPage';
 
 function json(body: unknown, status = 200) {
@@ -39,6 +42,42 @@ function renderApp(initialPath: string) {
       },
     ],
     { initialEntries: [initialPath] }
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+function renderHome() {
+  const router = createMemoryRouter(
+    [
+      {
+        Component: QueryProviderContext,
+        children: [
+          {
+            Component: AuthProvider,
+            children: [
+              {
+                Component: RequireAuth,
+                children: [
+                  {
+                    Component: SpaceProvider,
+                    children: [
+                      {
+                        Component: App,
+                        path: '/',
+                        children: [{ Component: HomePage, index: true }],
+                      },
+                    ],
+                  },
+                ],
+              },
+              { path: '/login', Component: LoginPage },
+            ],
+          },
+        ],
+      },
+    ],
+    { initialEntries: ['/login'] }
   );
   render(<RouterProvider router={router} />);
   return router;
@@ -281,5 +320,89 @@ describe('AuthProvider demo ended', () => {
     expect(await screen.findByText('Session expired')).toBeInTheDocument();
     expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('logging out of a demo lands on login with the demo ended message', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/demo')) {
+          return json({ accessToken: 'demo-access-token' });
+        }
+        if (url.endsWith('/auth/logout')) {
+          return new Response(null, { status: 204 });
+        }
+        return json({ content: [] });
+      })
+    );
+    const user = userEvent.setup();
+    const router = renderHome();
+    await user.click(
+      await screen.findByRole('button', { name: 'Try the demo' })
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+
+    expect(await screen.findByText('Your demo has ended')).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(screen.getByText('Your demo has ended')).toBeInTheDocument();
+    expect(
+      screen.getByText('Start a new demo or sign in to continue.')
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('a demo logout that fails does not show the demo ended message', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/demo')) {
+          return json({ accessToken: 'demo-access-token' });
+        }
+        if (url.endsWith('/auth/logout')) {
+          return json({ error: 'internal_error' }, 500);
+        }
+        return json({ content: [] });
+      })
+    );
+    const user = userEvent.setup();
+    renderHome();
+    await user.click(
+      await screen.findByRole('button', { name: 'Try the demo' })
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+
+    expect(await screen.findByText('Could not log out')).toBeInTheDocument();
+    expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
+  });
+
+  it('logging out of a regular account does not show the demo ended message', async () => {
+    localStorage.setItem('isDemoSession', 'true');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/login')) {
+          return json({ accessToken: 'regular-access-token' });
+        }
+        if (url.endsWith('/auth/logout')) {
+          return new Response(null, { status: 204 });
+        }
+        return json({ content: [] });
+      })
+    );
+    const user = userEvent.setup();
+    const router = renderHome();
+    await user.type(await screen.findByLabelText('Email'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Password'), 'password123');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(screen.queryByText('Your demo has ended')).not.toBeInTheDocument();
   });
 });

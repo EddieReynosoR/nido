@@ -6,6 +6,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import {
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
@@ -13,7 +14,7 @@ import {
   SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import type { Topic, TopicTreeItemProps } from '@/types/topic.types';
-import { TopicActions } from './TopicActions';
+import { TopicActions } from '../TopicActions';
 import NoteTreeItem from '@/components/notes/NoteTreeItem';
 import { useTopicDnd } from '@/hooks/topics/use-topic-dnd';
 import { useTopicSelection } from '@/hooks/topics/use-topic-selection';
@@ -33,12 +34,6 @@ function TopicLabel({ topic }: { topic: Topic }) {
       />
       <span className="truncate select-none">{topic.name}</span>
     </>
-  );
-}
-
-function TopicChevron() {
-  return (
-    <ChevronRight className="ml-auto text-sidebar-foreground/40 transition-transform" />
   );
 }
 
@@ -110,21 +105,27 @@ const TopicSubTreeItem = memo(function TopicSubTreeItem({
     >
       <SidebarMenuSubItem>
         <div {...rowProps}>
-          <CollapsibleTrigger asChild>
-            <SidebarMenuSubButton
-              asChild
-              isActive={isActive}
-              className={`w-full pr-8 text-sidebar-foreground/80 ${grabCursor} ${rotateChevronWhenOpen}`}
+          <SidebarMenuSubButton
+            asChild
+            isActive={isActive}
+            className={`w-full pr-14 text-sidebar-foreground/80 ${grabCursor}`}
+          >
+            <button
+              type="button"
+              {...handleProps}
+              {...topicRowHandlers(topic, open, onOpenChange, onSelect)}
             >
-              <button
-                type="button"
-                {...handleProps}
-                {...topicRowHandlers(topic, open, onOpenChange, onSelect)}
-              >
-                <TopicLabel topic={topic} />
-                <TopicChevron />
-              </button>
-            </SidebarMenuSubButton>
+              <TopicLabel topic={topic} />
+            </button>
+          </SidebarMenuSubButton>
+          <CollapsibleTrigger asChild>
+            <SidebarMenuAction
+              aria-label={`${open ? 'Collapse' : 'Expand'} ${topic.name}`}
+              className={`top-1 right-7 text-sidebar-foreground/40 ${rotateChevronWhenOpen}`}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <ChevronRight className="transition-transform" />
+            </SidebarMenuAction>
           </CollapsibleTrigger>
           <TopicActions
             topic={topic}
@@ -225,17 +226,23 @@ const TopicTreeItem = memo(function TopicTreeItem({
     >
       <SidebarMenuItem>
         <div {...rowProps}>
+          <SidebarMenuButton
+            {...handleProps}
+            tooltip={topic.name}
+            isActive={isActive}
+            {...topicRowHandlers(topic, open, onOpenChange, onSelect)}
+            className={`pr-14 text-sidebar-foreground/80 ${grabCursor}`}
+          >
+            <TopicLabel topic={topic} />
+          </SidebarMenuButton>
           <CollapsibleTrigger asChild>
-            <SidebarMenuButton
-              {...handleProps}
-              tooltip={topic.name}
-              isActive={isActive}
-              {...topicRowHandlers(topic, open, onOpenChange, onSelect)}
-              className={`pr-8 text-sidebar-foreground/80 ${grabCursor} ${rotateChevronWhenOpen}`}
+            <SidebarMenuAction
+              aria-label={`${open ? 'Collapse' : 'Expand'} ${topic.name}`}
+              className={`right-7 text-sidebar-foreground/40 ${rotateChevronWhenOpen}`}
+              onPointerDown={(event) => event.stopPropagation()}
             >
-              <TopicLabel topic={topic} />
-              <TopicChevron />
-            </SidebarMenuButton>
+              <ChevronRight className="transition-transform" />
+            </SidebarMenuAction>
           </CollapsibleTrigger>
           <TopicActions
             topic={topic}

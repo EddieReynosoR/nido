@@ -16,6 +16,10 @@ there is no free-form canvas positioning.
 - Backend: `cd backend && ./mvnw -q compile`
 - Frontend: `cd frontend && pnpm lint && pnpm build`
 
+## Git
+
+- Never commit or push unless the user asks or runs `/commit`, even if a plan includes a commit step. Suggest the message instead.
+
 ## Code style
 
 - Never add code comments (frontend or backend).

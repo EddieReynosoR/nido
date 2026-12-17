@@ -14,7 +14,7 @@ import {
 } from '@tanstack/react-query';
 import { Outlet } from 'react-router';
 import { ApiError } from '@/lib/http';
-import { errorToast } from '@/lib/toast';
+import { demoEndedToast, errorToast } from '@/lib/toast';
 import { LOGIN_MUTATION_KEY } from '@/constants/const';
 import { isDemoSession } from '@/lib/auth';
 
@@ -82,12 +82,7 @@ export default function QueryProviderContext() {
       ) {
         handled = true;
         if (isDemoSession()) {
-          errorToast({
-            id: 'demo-ended',
-            error,
-            title: 'Your demo has ended',
-            customMessage: 'Start a new demo or sign in to continue.',
-          });
+          demoEndedToast(error);
         } else {
           errorToast({
             id: 'account-unavailable',

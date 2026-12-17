@@ -58,11 +58,7 @@ function FailingMutation() {
   return <button onClick={() => mutate()}>save</button>;
 }
 
-function FailSucceedFail({
-  successKey,
-}: {
-  successKey?: readonly unknown[];
-}) {
+function FailSucceedFail({ successKey }: { successKey?: readonly unknown[] }) {
   const failing = useMutation({
     mutationFn: () => Promise.reject(accountUnavailable()),
   });

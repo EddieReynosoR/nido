@@ -16,7 +16,7 @@ import { useLogin } from '@/hooks/use-login';
 import { useCsrf } from '@/hooks/use-csrf';
 import { useLogout } from '@/hooks/use-logout';
 import { useDemo } from '@/hooks/use-demo';
-import { errorToast } from '@/lib/toast';
+import { demoEndedToast, errorToast } from '@/lib/toast';
 import {
   isValidTokenResponse,
   getCookie,
@@ -128,6 +128,9 @@ export function AuthProvider() {
 
     executeLogout(csrfToken!, {
       onSuccess: () => {
+        if (isDemoSession()) {
+          demoEndedToast();
+        }
         finishLogout();
       },
       onError: (error) => {
@@ -166,12 +169,7 @@ export function AuthProvider() {
             (error.code === 'refresh_token_expired' ||
               error.code === 'refresh_token_invalid')
           ) {
-            errorToast({
-              id: 'demo-ended',
-              error,
-              title: 'Your demo has ended',
-              customMessage: 'Start a new demo or sign in to continue.',
-            });
+            demoEndedToast(error);
           } else if (!(
             error instanceof ApiError && error.code === 'account_unavailable'
           )) {

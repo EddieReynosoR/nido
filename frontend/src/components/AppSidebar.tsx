@@ -11,7 +11,7 @@ import SpaceSwitcher, {
   SpaceSwitcherSkeleton,
 } from '@/components/spaces/SpaceSwitcher';
 import AddSpaceForm from '@/components/spaces/AddSpaceForm';
-import TopicTree from '@/components/topics/TopicTree';
+import TopicTree from '@/components/topics/TopicTree/TopicTree';
 import AddRootItemDialog from '@/components/spaces/AddRootItemDialog';
 import {
   DropdownMenu,
@@ -39,6 +39,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { errorToast } from '@/lib/toast';
+import { DEMO_ENDED_TOAST_ID } from '@/constants/const';
 import { getEmailFromToken } from '@/lib/auth';
 import { toggleTheme } from '@/lib/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -103,10 +104,10 @@ export default function AppSidebar() {
       timers.forEach((timer) => clearTimeout(timer));
       timers.clear();
 
-      if (toast.getToasts().length === 0) return;
-
-      const toasts = toast.getToasts();
-      toasts.forEach((t) => toast.dismiss(t.id));
+      toast
+        .getToasts()
+        .filter((t) => t.id !== DEMO_ENDED_TOAST_ID)
+        .forEach((t) => toast.dismiss(t.id));
     };
   }, []);
 
