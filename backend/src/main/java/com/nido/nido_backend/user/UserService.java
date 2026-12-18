@@ -1,7 +1,8 @@
 package com.nido.nido_backend.user;
 
 import com.nido.nido_backend.user.dto.RegisterUserRequest;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -49,5 +50,11 @@ public class UserService {
     public void deleteUser(UUID userId) {
         userRepository.findByUserId(userId)
                 .ifPresent(user -> user.setDeletedAt(Instant.now()));
+    }
+
+    @Scheduled(fixedRate = 3600000)
+    @Transactional
+    public void deleteSoftDeletedUsers() {
+        userRepository.deleteSoftDeletedUsers();
     }
 }
