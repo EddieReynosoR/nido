@@ -120,6 +120,45 @@ class UserServiceTest {
     }
 
     @Test
+    void erasesAnExpiredDemoUserWithItsSpacesTopicsAndNotes() {
+        UserEntity demo = new UserEntity();
+        demo.setFirstName("Demo");
+        demo.setLastName("User");
+        demo.setEmail(UUID.randomUUID() + "@nido.test");
+        demo.setPassword("hash");
+        demo.setDemo(true);
+        demo = userRepository.saveAndFlush(demo);
+        jdbcTemplate.update("UPDATE users SET created_at = ? WHERE user_id = ?",
+                Timestamp.from(Instant.now().minus(Duration.ofHours(2))), demo.getUserId());
+
+        SpaceEntity space = new SpaceEntity();
+        space.setName("Space");
+        space.setUserId(demo.getUserId());
+        space = spaceRepository.saveAndFlush(space);
+
+        TopicEntity topic = new TopicEntity();
+        topic.setName("Topic");
+        topic.setColor("000000");
+        topic.setSpaceId(space.getSpaceId());
+        topic = topicRepository.saveAndFlush(topic);
+
+        NoteEntity note = new NoteEntity();
+        note.setTitle("Note");
+        note.setContent("[]");
+        note.setSpaceId(space.getSpaceId());
+        note.setTopicId(topic.getTopicId());
+        note.setUpdatedAt(Instant.now());
+        note = noteRepository.saveAndFlush(note);
+
+        userService.deleteSoftDeletedUsers();
+
+        assertFalse(userRepository.existsById(demo.getUserId()));
+        assertFalse(spaceRepository.existsById(space.getSpaceId()));
+        assertFalse(topicRepository.existsById(topic.getTopicId()));
+        assertFalse(noteRepository.existsById(note.getNoteId()));
+    }
+
+    @Test
     void cleanupIsScheduledEveryHour() {
         ScheduledTask cleanup = scheduledTaskHolder.getScheduledTasks().stream()
                 .filter(task -> task.toString().contains("deleteSoftDeletedUsers"))
