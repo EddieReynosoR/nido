@@ -82,6 +82,22 @@ class UserServiceTest {
     }
 
     @Test
+    void erasesASoftDeletedDemoUser() {
+        UserEntity demo = new UserEntity();
+        demo.setFirstName("Demo");
+        demo.setLastName("User");
+        demo.setEmail(UUID.randomUUID() + "@nido.test");
+        demo.setPassword("hash");
+        demo.setDemo(true);
+        demo.setDeletedAt(Instant.now());
+        demo = userRepository.saveAndFlush(demo);
+
+        userService.deleteSoftDeletedUsers();
+
+        assertFalse(userRepository.existsById(demo.getUserId()));
+    }
+
+    @Test
     void cleanupIsScheduledEveryHour() {
         ScheduledTask cleanup = scheduledTaskHolder.getScheduledTasks().stream()
                 .filter(task -> task.toString().contains("deleteSoftDeletedUsers"))
