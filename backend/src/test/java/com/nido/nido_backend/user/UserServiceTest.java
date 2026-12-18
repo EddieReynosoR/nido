@@ -23,6 +23,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -156,6 +157,23 @@ class UserServiceTest {
         assertFalse(spaceRepository.existsById(space.getSpaceId()));
         assertFalse(topicRepository.existsById(topic.getTopicId()));
         assertFalse(noteRepository.existsById(note.getNoteId()));
+    }
+
+    @Test
+    void keepsAnActiveRegularUserEvenIfCreatedLongAgo() {
+        UserEntity user = new UserEntity();
+        user.setFirstName("Regular");
+        user.setLastName("User");
+        user.setEmail(UUID.randomUUID() + "@nido.test");
+        user.setPassword("hash");
+        user = userRepository.saveAndFlush(user);
+        jdbcTemplate.update("UPDATE users SET created_at = ? WHERE user_id = ?",
+                Timestamp.from(Instant.now().minus(Duration.ofDays(365))), user.getUserId());
+
+        userService.deleteSoftDeletedUsers();
+
+        assertTrue(userRepository.existsById(user.getUserId()));
+        userRepository.deleteById(user.getUserId());
     }
 
     @Test
