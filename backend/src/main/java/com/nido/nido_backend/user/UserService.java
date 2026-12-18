@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 @Service
@@ -55,6 +56,7 @@ public class UserService {
     @Scheduled(fixedRate = 3600000)
     @Transactional
     public void deleteSoftDeletedUsers() {
-        userRepository.deleteSoftDeletedUsers();
+        Instant oneHourAgo = Instant.now().minus(1, ChronoUnit.HOURS);
+        userRepository.deleteSoftDeletedUsers(oneHourAgo);
     }
 }

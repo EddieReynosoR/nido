@@ -9,12 +9,14 @@ import com.nido.nido_backend.topic.TopicRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.config.FixedRateTask;
 import org.springframework.scheduling.config.ScheduledTask;
 import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Duration;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -43,6 +45,9 @@ class UserServiceTest {
 
     @Autowired
     private ScheduledTaskHolder scheduledTaskHolder;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void erasesASoftDeletedUserWithItsSpacesTopicsAndNotes() {
@@ -91,6 +96,23 @@ class UserServiceTest {
         demo.setDemo(true);
         demo.setDeletedAt(Instant.now());
         demo = userRepository.saveAndFlush(demo);
+
+        userService.deleteSoftDeletedUsers();
+
+        assertFalse(userRepository.existsById(demo.getUserId()));
+    }
+
+    @Test
+    void erasesADemoUserCreatedMoreThanAnHourAgoThatWasNeverDeleted() {
+        UserEntity demo = new UserEntity();
+        demo.setFirstName("Demo");
+        demo.setLastName("User");
+        demo.setEmail(UUID.randomUUID() + "@nido.test");
+        demo.setPassword("hash");
+        demo.setDemo(true);
+        demo = userRepository.saveAndFlush(demo);
+        jdbcTemplate.update("UPDATE users SET created_at = ? WHERE user_id = ?",
+                Timestamp.from(Instant.now().minus(Duration.ofHours(2))), demo.getUserId());
 
         userService.deleteSoftDeletedUsers();
 
