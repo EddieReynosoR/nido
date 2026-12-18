@@ -177,6 +177,24 @@ class UserServiceTest {
     }
 
     @Test
+    void keepsADemoUserCreatedLessThanAnHourAgo() {
+        UserEntity demo = new UserEntity();
+        demo.setFirstName("Demo");
+        demo.setLastName("User");
+        demo.setEmail(UUID.randomUUID() + "@nido.test");
+        demo.setPassword("hash");
+        demo.setDemo(true);
+        demo = userRepository.saveAndFlush(demo);
+        jdbcTemplate.update("UPDATE users SET created_at = ? WHERE user_id = ?",
+                Timestamp.from(Instant.now().minus(Duration.ofMinutes(30))), demo.getUserId());
+
+        userService.deleteSoftDeletedUsers();
+
+        assertTrue(userRepository.existsById(demo.getUserId()));
+        userRepository.deleteById(demo.getUserId());
+    }
+
+    @Test
     void cleanupIsScheduledEveryHour() {
         ScheduledTask cleanup = scheduledTaskHolder.getScheduledTasks().stream()
                 .filter(task -> task.toString().contains("deleteSoftDeletedUsers"))
