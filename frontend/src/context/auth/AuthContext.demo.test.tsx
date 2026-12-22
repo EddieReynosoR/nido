@@ -4,6 +4,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import GuestOnly from '@/components/GuestOnly';
 import RequireAuth from '@/components/RequireAuth';
 import { AuthProvider } from '@/context/auth/AuthContext';
 import QueryProviderContext from '@/context/QueryProviderContext';
@@ -43,13 +44,18 @@ function renderLandingPage() {
                 children: [{ path: '/', element: <p>Inside the app</p> }],
               },
               {
-                path: '/home',
-                element: (
-                  <>
-                    <CaptureQueryClient />
-                    <LandingPage />
-                  </>
-                ),
+                Component: GuestOnly,
+                children: [
+                  {
+                    path: '/home',
+                    element: (
+                      <>
+                        <CaptureQueryClient />
+                        <LandingPage />
+                      </>
+                    ),
+                  },
+                ],
               },
             ],
           },

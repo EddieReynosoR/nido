@@ -8,6 +8,7 @@ import QueryProviderContext from './context/QueryProviderContext';
 import { AuthProvider } from './context/auth/AuthContext';
 import { SpaceProvider } from './context/SpaceContext';
 import RequireAuth from './components/RequireAuth';
+import GuestOnly from './components/GuestOnly';
 import LandingPage from './pages/LandingPage';
 import EmptyState from './pages/EmptyState';
 import TopicNotePage from './pages/TopicNotePage';
@@ -47,8 +48,13 @@ export const router = createBrowserRouter([
               },
             ],
           },
-          { path: 'login', Component: LoginPage },
-          { path: 'home', Component: LandingPage },
+          {
+            Component: GuestOnly,
+            children: [
+              { path: 'login', Component: LoginPage },
+              { path: 'home', Component: LandingPage },
+            ],
+          },
         ],
       },
     ],
