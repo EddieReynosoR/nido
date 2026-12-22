@@ -8,6 +8,11 @@ import QueryProviderContext from '@/context/QueryProviderContext';
 import LandingPage from '@/pages/LandingPage';
 
 const fetchMock = vi.fn(async (url: string) => {
+  if (url.endsWith('/auth/refresh')) {
+    return new Response(
+      JSON.stringify({ accessToken: 'refreshed-access-token' })
+    );
+  }
   if (url.endsWith('/auth/demo')) {
     return new Response(JSON.stringify({ accessToken: 'demo-access-token' }));
   }
@@ -51,6 +56,7 @@ describe('LandingPage demo', () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     fetchMock.mockClear();
+    localStorage.clear();
   });
 
   it('clicking the demo button on the landing page enters the app signed in', async () => {
@@ -70,6 +76,20 @@ describe('LandingPage demo', () => {
         credentials: 'include',
         headers: expect.objectContaining({ 'X-XSRF-TOKEN': 'csrf' }),
       })
+    );
+  });
+
+  it('a demo user opening the landing page is taken to the app', async () => {
+    localStorage.setItem('isAuthenticated', 'true');
+    localStorage.setItem('isDemoSession', 'true');
+    const router = renderLandingPage();
+
+    expect(await screen.findByText('Inside the app')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    expect(localStorage.getItem('isDemoSession')).toBe('true');
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/auth\/refresh$/),
+      expect.anything()
     );
   });
 

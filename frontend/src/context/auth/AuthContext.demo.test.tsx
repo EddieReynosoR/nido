@@ -13,11 +13,6 @@ import LandingPage from '@/pages/LandingPage';
 const PREVIOUS_CONTENT_KEY = ['content', 'previous-account-space'];
 
 const fetchMock = vi.fn(async (url: string) => {
-  if (url.endsWith('/auth/refresh')) {
-    return new Response(
-      JSON.stringify({ accessToken: 'previous-access-token' })
-    );
-  }
   if (url.endsWith('/auth/demo')) {
     return new Response(JSON.stringify({ accessToken: 'demo-access-token' }));
   }
@@ -69,7 +64,6 @@ function renderLandingPage() {
 describe('AuthProvider demo', () => {
   beforeEach(() => {
     document.cookie = 'XSRF-TOKEN=csrf';
-    localStorage.setItem('isAuthenticated', 'true');
     localStorage.setItem(ACTIVE_SPACE_KEY, 'previous-account-space');
     vi.stubEnv('VITE_DEMO_MODE', 'true');
     vi.stubGlobal('fetch', fetchMock);
