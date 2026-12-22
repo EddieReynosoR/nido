@@ -138,4 +138,23 @@ describe('LandingPage demo', () => {
       )
     );
   });
+
+  it('keeps the demo buttons disabled when the CSRF token cannot be fetched', async () => {
+    document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    fetchMock.mockImplementationOnce(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    renderLandingPage();
+
+    const buttons = await screen.findAllByRole('button', {
+      name: 'Try the demo',
+    });
+    for (const button of buttons) {
+      expect(button).toBeDisabled();
+    }
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/auth\/csrf$/),
+      expect.anything()
+    );
+  });
 });
