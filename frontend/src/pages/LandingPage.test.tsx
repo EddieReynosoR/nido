@@ -93,6 +93,19 @@ describe('LandingPage demo', () => {
     );
   });
 
+  it('a regular user opening the landing page is taken to the app', async () => {
+    localStorage.setItem('isAuthenticated', 'true');
+    const router = renderLandingPage();
+
+    expect(await screen.findByText('Inside the app')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    expect(localStorage.getItem('isDemoSession')).toBeNull();
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/auth\/refresh$/),
+      expect.anything()
+    );
+  });
+
   it('keeps the demo buttons disabled until the CSRF token is ready', async () => {
     document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
     fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {}));
