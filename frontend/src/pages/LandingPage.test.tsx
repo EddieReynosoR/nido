@@ -106,6 +106,19 @@ describe('LandingPage demo', () => {
     );
   });
 
+  it('a visitor without a session sees the landing page and its demo button', async () => {
+    const router = renderLandingPage();
+
+    const buttons = await screen.findAllByRole('button', {
+      name: 'Try the demo',
+    });
+    for (const button of buttons) {
+      expect(button).toBeEnabled();
+    }
+    expect(router.state.location.pathname).toBe('/home');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('keeps the demo buttons disabled until the CSRF token is ready', async () => {
     document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
     fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {}));
