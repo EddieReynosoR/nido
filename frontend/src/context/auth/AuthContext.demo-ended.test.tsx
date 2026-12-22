@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/App';
+import GuestOnly from '@/components/GuestOnly';
 import RequireAuth from '@/components/RequireAuth';
 import { AuthProvider, useAuth } from '@/context/auth/AuthContext';
 import QueryProviderContext from '@/context/QueryProviderContext';
@@ -35,7 +36,10 @@ function renderApp(initialPath: string) {
                 Component: RequireAuth,
                 children: [{ path: '/', element: <SpaceContent /> }],
               },
-              { path: '/login', Component: LoginPage },
+              {
+                Component: GuestOnly,
+                children: [{ path: '/login', Component: LoginPage }],
+              },
             ],
           },
         ],
@@ -71,7 +75,10 @@ function renderHome() {
                   },
                 ],
               },
-              { path: '/login', Component: LoginPage },
+              {
+                Component: GuestOnly,
+                children: [{ path: '/login', Component: LoginPage }],
+              },
             ],
           },
         ],

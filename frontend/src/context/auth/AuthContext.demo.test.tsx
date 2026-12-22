@@ -4,6 +4,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import GuestOnly from '@/components/GuestOnly';
 import RequireAuth from '@/components/RequireAuth';
 import { AuthProvider } from '@/context/auth/AuthContext';
 import QueryProviderContext from '@/context/QueryProviderContext';
@@ -13,11 +14,6 @@ import LandingPage from '@/pages/LandingPage';
 const PREVIOUS_CONTENT_KEY = ['content', 'previous-account-space'];
 
 const fetchMock = vi.fn(async (url: string) => {
-  if (url.endsWith('/auth/refresh')) {
-    return new Response(
-      JSON.stringify({ accessToken: 'previous-access-token' })
-    );
-  }
   if (url.endsWith('/auth/demo')) {
     return new Response(JSON.stringify({ accessToken: 'demo-access-token' }));
   }
@@ -48,13 +44,18 @@ function renderLandingPage() {
                 children: [{ path: '/', element: <p>Inside the app</p> }],
               },
               {
-                path: '/home',
-                element: (
-                  <>
-                    <CaptureQueryClient />
-                    <LandingPage />
-                  </>
-                ),
+                Component: GuestOnly,
+                children: [
+                  {
+                    path: '/home',
+                    element: (
+                      <>
+                        <CaptureQueryClient />
+                        <LandingPage />
+                      </>
+                    ),
+                  },
+                ],
               },
             ],
           },
@@ -69,7 +70,6 @@ function renderLandingPage() {
 describe('AuthProvider demo', () => {
   beforeEach(() => {
     document.cookie = 'XSRF-TOKEN=csrf';
-    localStorage.setItem('isAuthenticated', 'true');
     localStorage.setItem(ACTIVE_SPACE_KEY, 'previous-account-space');
     vi.stubEnv('VITE_DEMO_MODE', 'true');
     vi.stubGlobal('fetch', fetchMock);
