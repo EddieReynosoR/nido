@@ -14,7 +14,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityManager;
@@ -25,6 +27,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -51,6 +55,9 @@ class DemoTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @MockitoSpyBean
+    private DemoContentSeeder demoContentSeeder;
 
     @Test
     void startingADemoWithTenRunningEndsTheOneClosestToExpiring() throws Exception {
@@ -238,5 +245,32 @@ class DemoTest {
                 .filter(userId -> userRepository.findByUserId(userId).isEmpty())
                 .toList();
         assertEquals(List.of(), endedDemos);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void aDemoThatFailsToStartDoesNotEndAnyDemo() throws Exception {
+        assertEquals(List.of(), userRepository.getActiveDemoUsers(Instant.now()), "the test needs no demos running");
+        List<UUID> runningDemos = new ArrayList<>();
+        try {
+            for (int i = 0; i < 10; i++) {
+                String response = mockMvc.perform(post("/auth/demo").with(csrf()))
+                        .andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsString();
+                runningDemos.add(UUID.fromString(jwtService.extractUserId(JsonPath.read(response, "$.accessToken"))));
+            }
+            doThrow(new IllegalStateException("Seeding failed")).when(demoContentSeeder).seed(anyString());
+
+            mockMvc.perform(post("/auth/demo").with(csrf()))
+                    .andExpect(status().isInternalServerError());
+
+            List<UUID> endedDemos = runningDemos.stream()
+                    .filter(userId -> userRepository.findByUserId(userId).isEmpty()
+                            || refreshTokenRepository.findByUserId(userId).isEmpty())
+                    .toList();
+            assertEquals(List.of(), endedDemos);
+        } finally {
+            runningDemos.forEach(userRepository::deleteById);
+        }
     }
 }
