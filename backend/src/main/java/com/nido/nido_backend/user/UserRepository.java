@@ -56,4 +56,7 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
         ORDER BY r.expiresAt ASC
     """)
     List<UUID> getActiveDemoUsers(@Param("now") Instant now);
+
+    @Query(value = "SELECT CAST(pg_advisory_xact_lock(216) AS text)", nativeQuery = true)
+    String lockDemoStarts();
 }

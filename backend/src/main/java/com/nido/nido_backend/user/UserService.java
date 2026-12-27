@@ -65,6 +65,7 @@ public class UserService {
 
     @Transactional
     public void limitDemoUsers() {
+        userRepository.lockDemoStarts();
         List<UUID> userIds = userRepository.getActiveDemoUsers(Instant.now());
         if (userIds.size() < 10) return;
 
