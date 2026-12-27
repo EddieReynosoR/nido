@@ -1,5 +1,6 @@
 package com.nido.nido_backend.user;
 
+import com.nido.nido_backend.refresh_token.RefreshTokenRepository;
 import com.nido.nido_backend.user.dto.RegisterUserRequest;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -16,11 +17,13 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder encoder;
     private final String demoPasswordHash;
+    private final RefreshTokenRepository refreshTokenRepository;
 
-    public UserService(UserRepository userRepository, PasswordEncoder encoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder encoder, RefreshTokenRepository refreshTokenRepository) {
         this.userRepository = userRepository;
         this.encoder = encoder;
         this.demoPasswordHash = encoder.encode(UUID.randomUUID().toString());
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
     public Optional<String> getUserEmail(UUID userId) {
@@ -69,6 +72,7 @@ public class UserService {
         UserEntity demo = userRepository.findByUserId(oldestDemoId)
                         .orElseThrow(() -> new NoSuchElementException("No user found associated with the provided email address."));
 
+        refreshTokenRepository.deleteByUserId(oldestDemoId);
         demo.setDeletedAt(Instant.now());
     }
 }

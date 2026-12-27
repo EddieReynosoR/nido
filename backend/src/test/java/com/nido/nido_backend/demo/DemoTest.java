@@ -16,6 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -46,6 +47,9 @@ class DemoTest {
 
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Test
     void startingADemoWithTenRunningEndsTheOneClosestToExpiring() throws Exception {
@@ -93,5 +97,37 @@ class DemoTest {
         mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demo.getCookie("refreshToken")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty());
+    }
+
+    @Test
+    void aDemoEndedToMakeRoomRejectsItsAccessTokenAndItsSessionRenewal() throws Exception {
+        userRepository.findAll().stream()
+                .filter(UserEntity::isDemo)
+                .forEach(user -> user.setDeletedAt(Instant.now()));
+        MockHttpServletResponse endedDemo = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse();
+        String accessToken = JsonPath.read(endedDemo.getContentAsString(), "$.accessToken");
+        UUID userId = UUID.fromString(jwtService.extractUserId(accessToken));
+        RefreshTokenEntity refreshToken = refreshTokenRepository.findByUserId(userId).orElseThrow();
+        refreshToken.setExpiresAt(Instant.now().plus(5, ChronoUnit.MINUTES));
+        refreshTokenRepository.saveAndFlush(refreshToken);
+        for (int i = 0; i < 9; i++) {
+            mockMvc.perform(post("/auth/demo").with(csrf()))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("account_unavailable"));
+        mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(endedDemo.getCookie("refreshToken")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("refresh_token_invalid"));
     }
 }
