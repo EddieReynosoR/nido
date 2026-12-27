@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -206,5 +207,36 @@ class DemoTest {
                 .filter(userId -> userRepository.findByUserId(userId).isEmpty())
                 .toList();
         assertEquals(List.of(), demosEndedToMakeRoom);
+    }
+
+    @Test
+    void regularAccountsDoNotCountTowardTheLimit() throws Exception {
+        userRepository.findAll().stream()
+                .filter(UserEntity::isDemo)
+                .forEach(user -> user.setDeletedAt(Instant.now()));
+        mockMvc.perform(post("/auth/signup").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Ana\",\"lastName\":\"Lopez\","
+                                + "\"email\":\"ana@example.com\",\"password\":\"password123\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@example.com\",\"password\":\"password123\"}"))
+                .andExpect(status().isOk());
+        List<UUID> runningDemos = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            String response = mockMvc.perform(post("/auth/demo").with(csrf()))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            runningDemos.add(UUID.fromString(jwtService.extractUserId(JsonPath.read(response, "$.accessToken"))));
+        }
+
+        mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk());
+
+        List<UUID> endedDemos = runningDemos.stream()
+                .filter(userId -> userRepository.findByUserId(userId).isEmpty())
+                .toList();
+        assertEquals(List.of(), endedDemos);
     }
 }
