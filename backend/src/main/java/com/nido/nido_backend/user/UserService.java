@@ -59,4 +59,16 @@ public class UserService {
         Instant oneHourAgo = Instant.now().minus(1, ChronoUnit.HOURS);
         userRepository.deleteSoftDeletedUsers(oneHourAgo);
     }
+
+    @Transactional
+    public void limitDemoUsers() {
+        List<UUID> userIds = userRepository.getActiveDemoUsers(Instant.now());
+        if (userIds.size() < 10) return;
+
+        UUID oldestDemoId = userIds.getFirst();
+        UserEntity demo = userRepository.findByUserId(oldestDemoId)
+                        .orElseThrow(() -> new NoSuchElementException("No user found associated with the provided email address."));
+
+        demo.setDeletedAt(Instant.now());
+    }
 }
