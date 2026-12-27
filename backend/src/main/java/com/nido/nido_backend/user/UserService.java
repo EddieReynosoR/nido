@@ -14,6 +14,8 @@ import java.util.*;
 @Service
 public class UserService {
 
+    private static final long DEMO_START_LOCK_KEY = 216L;
+
     private final UserRepository userRepository;
     private final PasswordEncoder encoder;
     private final String demoPasswordHash;
@@ -65,7 +67,7 @@ public class UserService {
 
     @Transactional
     public void limitDemoUsers() {
-        userRepository.lockDemoStarts();
+        userRepository.lockDemoStarts(DEMO_START_LOCK_KEY);
         List<UUID> userIds = userRepository.getActiveDemoUsers(Instant.now());
         if (userIds.size() < 10) return;
 

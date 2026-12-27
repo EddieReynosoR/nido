@@ -84,8 +84,8 @@ public class AuthService {
     @Transactional
     public RefreshTokenDto signinDemo() {
         UserEntity user = signupDemo();
-        userService.limitDemoUsers();
         demoContentSeeder.seed(user.getUserId().toString());
+        userService.limitDemoUsers();
 
         String accessToken = jwtService.generateToken(user.getUserId(), user.getEmail(), demoUserExp);
         String refreshToken = refreshTokenService.createRefreshToken(user.getUserId(), true);
