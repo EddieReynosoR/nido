@@ -177,4 +177,34 @@ class DemoTest {
                 .toList();
         assertEquals(List.of(), endedDemos);
     }
+
+    @Test
+    void endedDemosDoNotCountTowardTheLimit() throws Exception {
+        userRepository.findAll().stream()
+                .filter(UserEntity::isDemo)
+                .forEach(user -> user.setDeletedAt(Instant.now()));
+        MockHttpServletResponse endedDemo = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse();
+        List<UUID> runningDemos = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            String response = mockMvc.perform(post("/auth/demo").with(csrf()))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            runningDemos.add(UUID.fromString(jwtService.extractUserId(JsonPath.read(response, "$.accessToken"))));
+        }
+        mockMvc.perform(post("/auth/logout").with(csrf()).cookie(endedDemo.getCookie("refreshToken")))
+                .andExpect(status().isNoContent());
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk());
+
+        List<UUID> demosEndedToMakeRoom = runningDemos.stream()
+                .filter(userId -> userRepository.findByUserId(userId).isEmpty())
+                .toList();
+        assertEquals(List.of(), demosEndedToMakeRoom);
+    }
 }
