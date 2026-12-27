@@ -130,4 +130,26 @@ class DemoTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("refresh_token_invalid"));
     }
+
+    @Test
+    void startingADemoWithNineRunningEndsNoDemo() throws Exception {
+        userRepository.findAll().stream()
+                .filter(UserEntity::isDemo)
+                .forEach(user -> user.setDeletedAt(Instant.now()));
+        List<UUID> runningDemos = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            String response = mockMvc.perform(post("/auth/demo").with(csrf()))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            runningDemos.add(UUID.fromString(jwtService.extractUserId(JsonPath.read(response, "$.accessToken"))));
+        }
+
+        mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk());
+
+        List<UUID> endedDemos = runningDemos.stream()
+                .filter(userId -> userRepository.findByUserId(userId).isEmpty())
+                .toList();
+        assertEquals(List.of(), endedDemos);
+    }
 }
