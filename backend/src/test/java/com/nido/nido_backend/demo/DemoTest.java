@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +24,9 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -68,5 +72,26 @@ class DemoTest {
                 .filter(userId -> userRepository.findByUserId(userId).isEmpty())
                 .toList();
         assertEquals(List.of(closestToExpiring), endedDemos);
+    }
+
+    @Test
+    void startingADemoWithTenRunningStartsTheNewDemoNormally() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            mockMvc.perform(post("/auth/demo").with(csrf()))
+                    .andExpect(status().isOk());
+        }
+
+        MockHttpServletResponse demo = mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse();
+        String accessToken = JsonPath.read(demo.getContentAsString(), "$.accessToken");
+
+        mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isNotEmpty());
+        mockMvc.perform(post("/auth/refresh").with(csrf()).cookie(demo.getCookie("refreshToken")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty());
     }
 }
