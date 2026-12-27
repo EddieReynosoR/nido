@@ -152,4 +152,29 @@ class DemoTest {
                 .toList();
         assertEquals(List.of(), endedDemos);
     }
+
+    @Test
+    void demosWhoseHourHasPassedDoNotCountTowardTheLimit() throws Exception {
+        userRepository.findAll().stream()
+                .filter(UserEntity::isDemo)
+                .forEach(user -> user.setDeletedAt(Instant.now()));
+        List<UUID> demos = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            String response = mockMvc.perform(post("/auth/demo").with(csrf()))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            demos.add(UUID.fromString(jwtService.extractUserId(JsonPath.read(response, "$.accessToken"))));
+        }
+        RefreshTokenEntity refreshToken = refreshTokenRepository.findByUserId(demos.get(4)).orElseThrow();
+        refreshToken.setExpiresAt(Instant.now().minus(1, ChronoUnit.MINUTES));
+        refreshTokenRepository.saveAndFlush(refreshToken);
+
+        mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk());
+
+        List<UUID> endedDemos = demos.stream()
+                .filter(userId -> userRepository.findByUserId(userId).isEmpty())
+                .toList();
+        assertEquals(List.of(), endedDemos);
+    }
 }
