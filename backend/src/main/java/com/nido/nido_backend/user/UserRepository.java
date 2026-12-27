@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,4 +46,17 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
            OR (u.isDemo IS TRUE AND u.createdAt < :cutoff)
     """)
     void deleteSoftDeletedUsers(@Param("cutoff") Instant cutoff);
+
+    @Query("""
+        SELECT u.userId FROM UserEntity u
+        JOIN RefreshTokenEntity r ON r.userId = u.userId
+        WHERE r.expiresAt > :now
+            AND u.deletedAt IS NULL
+            AND u.isDemo
+        ORDER BY r.expiresAt ASC
+    """)
+    List<UUID> getActiveDemoUsers(@Param("now") Instant now);
+
+    @Query(value = "SELECT CAST(pg_advisory_xact_lock(:key) AS text)", nativeQuery = true)
+    String lockDemoStarts(@Param("key") long key);
 }

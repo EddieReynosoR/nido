@@ -79,7 +79,7 @@ class UserServiceTest {
         note.setUpdatedAt(Instant.now());
         note = noteRepository.saveAndFlush(note);
 
-        userService.deleteSoftDeletedUsers();
+        userService.deleteRemovedAndExpiredUsers();
 
         assertFalse(userRepository.existsById(user.getUserId()));
         assertFalse(spaceRepository.existsById(space.getSpaceId()));
@@ -98,7 +98,7 @@ class UserServiceTest {
         demo.setDeletedAt(Instant.now());
         demo = userRepository.saveAndFlush(demo);
 
-        userService.deleteSoftDeletedUsers();
+        userService.deleteRemovedAndExpiredUsers();
 
         assertFalse(userRepository.existsById(demo.getUserId()));
     }
@@ -115,7 +115,7 @@ class UserServiceTest {
         jdbcTemplate.update("UPDATE users SET created_at = ? WHERE user_id = ?",
                 Timestamp.from(Instant.now().minus(Duration.ofHours(2))), demo.getUserId());
 
-        userService.deleteSoftDeletedUsers();
+        userService.deleteRemovedAndExpiredUsers();
 
         assertFalse(userRepository.existsById(demo.getUserId()));
     }
@@ -151,7 +151,7 @@ class UserServiceTest {
         note.setUpdatedAt(Instant.now());
         note = noteRepository.saveAndFlush(note);
 
-        userService.deleteSoftDeletedUsers();
+        userService.deleteRemovedAndExpiredUsers();
 
         assertFalse(userRepository.existsById(demo.getUserId()));
         assertFalse(spaceRepository.existsById(space.getSpaceId()));
@@ -170,7 +170,7 @@ class UserServiceTest {
         jdbcTemplate.update("UPDATE users SET created_at = ? WHERE user_id = ?",
                 Timestamp.from(Instant.now().minus(Duration.ofDays(365))), user.getUserId());
 
-        userService.deleteSoftDeletedUsers();
+        userService.deleteRemovedAndExpiredUsers();
 
         assertTrue(userRepository.existsById(user.getUserId()));
         userRepository.deleteById(user.getUserId());
@@ -188,7 +188,7 @@ class UserServiceTest {
         jdbcTemplate.update("UPDATE users SET created_at = ? WHERE user_id = ?",
                 Timestamp.from(Instant.now().minus(Duration.ofMinutes(30))), demo.getUserId());
 
-        userService.deleteSoftDeletedUsers();
+        userService.deleteRemovedAndExpiredUsers();
 
         assertTrue(userRepository.existsById(demo.getUserId()));
         userRepository.deleteById(demo.getUserId());

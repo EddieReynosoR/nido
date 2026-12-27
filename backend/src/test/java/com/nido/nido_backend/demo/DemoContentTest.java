@@ -1,4 +1,4 @@
-package com.nido.nido_backend.auth;
+package com.nido.nido_backend.demo;
 
 import com.jayway.jsonpath.JsonPath;
 import com.nido.nido_backend.note.NoteRepository;
