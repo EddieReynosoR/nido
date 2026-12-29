@@ -41,10 +41,6 @@ public class TopicService {
         UUID userIdConverted = UUID.fromString(userId);
         UUID spaceIdConverted = UUID.fromString(request.spaceId());
 
-        if (userService.lockIfDemo(userIdConverted)
-                && topicRepository.countByUserId(userIdConverted) >= MAX_DEMO_TOPICS)
-            throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_TOPICS + " topics");
-
         SpaceEntity space = spaceService.getOwnedBy(spaceIdConverted, userIdConverted);
 
         TopicEntity parentTopic = null;
@@ -55,6 +51,10 @@ public class TopicService {
                     space.getSpaceId(),
                     "Parent topic was not found");
         }
+
+        if (userService.lockIfDemo(userIdConverted)
+                && topicRepository.countByUserId(userIdConverted) >= MAX_DEMO_TOPICS)
+            throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_TOPICS + " topics");
 
         request = request.withName(resolveUniqueName(
                 request.name(),

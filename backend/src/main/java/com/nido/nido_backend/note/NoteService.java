@@ -43,11 +43,6 @@ public class NoteService {
     public NoteResponse createNote(CreateNoteRequest request, String userId) {
         UUID userIdConverted = UUID.fromString(userId);
 
-        boolean isDemo = userService.lockIfDemo(userIdConverted);
-
-        if (isDemo && noteRepository.countByUserId(userIdConverted) >= MAX_DEMO_NOTES)
-            throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_NOTES + " notes");
-
         spaceRepository.findBySpaceIdAndUserIdAndDeletedAtIsNull(request.spaceId(), userIdConverted)
                 .orElseThrow(() -> new NoSuchElementException("Space not found"));
 
@@ -61,6 +56,11 @@ public class NoteService {
 
             entity.setTopicId(request.topicId());
         }
+
+        boolean isDemo = userService.lockIfDemo(userIdConverted);
+
+        if (isDemo && noteRepository.countByUserId(userIdConverted) >= MAX_DEMO_NOTES)
+            throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_NOTES + " notes");
 
         entity.setTitle(!request.isIntro() ?
                 resolveUniqueTitle(request.title(), request.spaceId(), request.topicId(), null) :

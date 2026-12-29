@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -320,5 +321,53 @@ class DemoLimitsTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":" + contentOver100Kb + ",\"version\":0}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void aDemoAtTheTopicLimitGetsNotFoundForAnUnknownSpace() throws Exception {
+        String demo = "Bearer " + JsonPath.read(mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        String spaceId = JsonPath.read(mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.content[0].spaceId");
+        for (int i = 7; i <= 50; i++) {
+            mockMvc.perform(post("/api/topic/create").with(csrf())
+                            .header(HttpHeaders.AUTHORIZATION, demo)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"name\":\"Topic " + System.nanoTime() + "\",\"color\":\"blue\",\"spaceId\":\"" + spaceId + "\"}"))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(post("/api/topic/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Topic " + System.nanoTime() + "\",\"color\":\"blue\",\"spaceId\":\"" + UUID.randomUUID() + "\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("not_found"));
+    }
+
+    @Test
+    void aDemoAtTheNoteLimitGetsNotFoundForAnUnknownSpace() throws Exception {
+        String demo = "Bearer " + JsonPath.read(mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        String spaceId = JsonPath.read(mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.content[0].spaceId");
+        for (int i = 4; i <= 50; i++) {
+            mockMvc.perform(post("/api/note/create").with(csrf())
+                            .header(HttpHeaders.AUTHORIZATION, demo)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"title\":\"Note " + System.nanoTime() + "\",\"content\":[],\"isIntro\":false,\"spaceId\":\"" + spaceId + "\"}"))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(post("/api/note/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Note " + System.nanoTime() + "\",\"content\":[],\"isIntro\":false,\"spaceId\":\"" + UUID.randomUUID() + "\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("not_found"));
     }
 }
