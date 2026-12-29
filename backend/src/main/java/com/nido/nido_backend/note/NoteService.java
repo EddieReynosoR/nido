@@ -2,16 +2,20 @@ package com.nido.nido_backend.note;
 
 import com.nido.nido_backend.note.dto.*;
 import com.nido.nido_backend.note.exception.NoteVersionConflictException;
+import com.nido.nido_backend.shared.exception.DemoLimitReachedException;
 import com.nido.nido_backend.shared.util.NoteContentMapper;
 import com.nido.nido_backend.shared.util.UniqueNames;
 import com.nido.nido_backend.spaces.SpaceRepository;
 import com.nido.nido_backend.topic.TopicRepository;
+import com.nido.nido_backend.user.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.nido.nido_backend.shared.util.DemoLimits.MAX_DEMO_NOTES;
 
 @Service
 public class NoteService {
@@ -22,17 +26,25 @@ public class NoteService {
     private final NoteContentMapper noteContentMapper;
     private final TopicRepository topicRepository;
     private final SpaceRepository spaceRepository;
+    private final UserService userService;
 
-    public NoteService(NoteRepository noteRepository, NoteContentMapper noteContentMapper, TopicRepository topicRepository, SpaceRepository spaceRepository) {
+    public NoteService(NoteRepository noteRepository, NoteContentMapper noteContentMapper, TopicRepository topicRepository, SpaceRepository spaceRepository, UserService userService) {
         this.noteRepository = noteRepository;
         this.noteContentMapper = noteContentMapper;
         this.topicRepository = topicRepository;
         this.spaceRepository = spaceRepository;
+        this.userService = userService;
     }
 
     @Transactional
     public NoteResponse createNote(CreateNoteRequest request, String userId) {
-        spaceRepository.findBySpaceIdAndUserIdAndDeletedAtIsNull(request.spaceId(), UUID.fromString(userId))
+        UUID userIdConverted = UUID.fromString(userId);
+
+        if (userService.checkUserIsDemo(userIdConverted).orElse(false)
+                && noteRepository.countByUserId(userIdConverted) >= MAX_DEMO_NOTES)
+            throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_NOTES + " notes");
+
+        spaceRepository.findBySpaceIdAndUserIdAndDeletedAtIsNull(request.spaceId(), userIdConverted)
                 .orElseThrow(() -> new NoSuchElementException("Space not found"));
 
         if (request.isIntro() && request.topicId() == null)

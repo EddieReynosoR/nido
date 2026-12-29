@@ -84,4 +84,35 @@ class DemoLimitsTest {
                 .andExpect(jsonPath("$..[?(@.name == 'Topic 48')]").isNotEmpty())
                 .andExpect(jsonPath("$..[?(@.name == 'Topic 51')]").isEmpty());
     }
+
+    @Test
+    void aDemoCannotCreateMoreThanFiftyNotesAcrossItsSpaces() throws Exception {
+        String demo = "Bearer " + JsonPath.read(mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        List<String> spaceIds = JsonPath.read(mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.content[*].spaceId");
+        for (int i = 4; i <= 50; i++) {
+            mockMvc.perform(post("/api/note/create").with(csrf())
+                            .header(HttpHeaders.AUTHORIZATION, demo)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"title\":\"Note " + i + "\",\"content\":[],\"isIntro\":false,\"spaceId\":\"" + spaceIds.get(i % 3) + "\"}"))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(post("/api/note/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Note 51\",\"content\":[],\"isIntro\":false,\"spaceId\":\"" + spaceIds.get(0) + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("demo_limit_reached"))
+                .andExpect(jsonPath("$.error_description").value("This demo reached its limit of 50 notes"));
+
+        mockMvc.perform(get("/api/space/content").param("spaceId", spaceIds.get(0))
+                        .header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$..[?(@.title == 'Note 48')]").isNotEmpty())
+                .andExpect(jsonPath("$..[?(@.title == 'Note 51')]").isEmpty());
+    }
 }
