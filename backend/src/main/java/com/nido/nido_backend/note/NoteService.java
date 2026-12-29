@@ -43,7 +43,7 @@ public class NoteService {
     public NoteResponse createNote(CreateNoteRequest request, String userId) {
         UUID userIdConverted = UUID.fromString(userId);
 
-        boolean isDemo = userService.checkUserIsDemo(userIdConverted).orElse(false);
+        boolean isDemo = userService.lockIfDemo(userIdConverted);
 
         if (isDemo && noteRepository.countByUserId(userIdConverted) >= MAX_DEMO_NOTES)
             throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_NOTES + " notes");

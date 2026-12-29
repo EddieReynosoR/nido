@@ -42,6 +42,10 @@ public class UserService {
         return userRepository.findIsDemoByUserId(userId);
     }
 
+    public boolean lockIfDemo(UUID userId) {
+        return userRepository.lockDemoUser(userId).isPresent();
+    }
+
     public UserEntity findByEmail(String email) {
         return userRepository.findByEmail(email).orElseThrow(() -> new NoSuchElementException("No user found associated with the provided email address."));
     }

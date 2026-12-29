@@ -41,7 +41,7 @@ public class SpaceService {
         String normalized = name == null ? null : name.trim();
         UUID ownerIdConverted = UUID.fromString(ownerId);
 
-        if (userService.checkUserIsDemo(ownerIdConverted).orElse(false)
+        if (userService.lockIfDemo(ownerIdConverted)
                 && spaceRepository.countByUserId(ownerIdConverted) >= MAX_DEMO_SPACES)
             throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_SPACES + " spaces");
 

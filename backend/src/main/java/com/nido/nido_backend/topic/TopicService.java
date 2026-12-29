@@ -41,7 +41,7 @@ public class TopicService {
         UUID userIdConverted = UUID.fromString(userId);
         UUID spaceIdConverted = UUID.fromString(request.spaceId());
 
-        if (userService.checkUserIsDemo(userIdConverted).orElse(false)
+        if (userService.lockIfDemo(userIdConverted)
                 && topicRepository.countByUserId(userIdConverted) >= MAX_DEMO_TOPICS)
             throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_TOPICS + " topics");
 
