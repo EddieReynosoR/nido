@@ -248,4 +248,28 @@ class DemoLimitsTest {
                 .andExpect(jsonPath("$.version").value(1))
                 .andExpect(jsonPath("$.content[0]").value("a".repeat(102_396)));
     }
+
+    @Test
+    void noteSizeIsMeasuredInUtf8Bytes() throws Exception {
+        String demo = "Bearer " + JsonPath.read(mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        String spaceId = JsonPath.read(mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.content[0].spaceId");
+        String contentOfExactly100Kb = "[\"" + "\u00e9".repeat(51_198) + "\"]";
+        String contentTwoBytesOver = "[\"" + "\u00e9".repeat(51_199) + "\"]";
+        mockMvc.perform(post("/api/note/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"At the limit\",\"content\":" + contentOfExactly100Kb + ",\"isIntro\":false,\"spaceId\":\"" + spaceId + "\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/note/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Over the limit\",\"content\":" + contentTwoBytesOver + ",\"isIntro\":false,\"spaceId\":\"" + spaceId + "\"}"))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(jsonPath("$.error").value("demo_note_too_large"));
+    }
 }
