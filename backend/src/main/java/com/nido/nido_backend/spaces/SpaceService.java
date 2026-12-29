@@ -1,6 +1,7 @@
 package com.nido.nido_backend.spaces;
 
 import com.nido.nido_backend.note.NoteService;
+import com.nido.nido_backend.shared.exception.DemoLimitReachedException;
 import com.nido.nido_backend.shared.exception.NoRowsAffectedException;
 import com.nido.nido_backend.shared.exception.RecordAlreadyExists;
 import com.nido.nido_backend.shared.util.TopicsTree;
@@ -10,6 +11,7 @@ import com.nido.nido_backend.topic.TopicEntity;
 import com.nido.nido_backend.topic.TopicRepository;
 import com.nido.nido_backend.topic.TopicService;
 import com.nido.nido_backend.topic.dto.TopicResponse;
+import com.nido.nido_backend.user.UserService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -18,22 +20,30 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.*;
 
+import static com.nido.nido_backend.shared.util.DemoLimits.MAX_DEMO_SPACES;
+
 @Service
 public class SpaceService {
     private final SpaceRepository spaceRepository;
     private final TopicRepository topicRepository;
     private final NoteService noteService;
+    private final UserService userService;
 
-    public SpaceService(SpaceRepository spaceRepository, TopicRepository topicRepository, NoteService noteService) {
+    public SpaceService(SpaceRepository spaceRepository, TopicRepository topicRepository, NoteService noteService, UserService userService) {
         this.spaceRepository = spaceRepository;
         this.topicRepository = topicRepository;
         this.noteService = noteService;
+        this.userService = userService;
     }
 
     @Transactional
     public SpaceResponse createSpace(String name, String ownerId) {
         String normalized = name == null ? null : name.trim();
         UUID ownerIdConverted = UUID.fromString(ownerId);
+
+        if (userService.checkUserIsDemo(ownerIdConverted).orElse(false)
+                && spaceRepository.countByUserId(ownerIdConverted) >= MAX_DEMO_SPACES)
+            throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_SPACES + " spaces");
 
         if (spaceRepository.existsByUserIdAndNameAndDeletedAtIsNull(ownerIdConverted, normalized))
             throw new RecordAlreadyExists("A space with that name already exists");

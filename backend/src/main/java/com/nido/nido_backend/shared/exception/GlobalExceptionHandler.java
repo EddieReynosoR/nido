@@ -103,6 +103,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.CONFLICT, "Record already exists", "already_exists", ex.getMessage());
     }
 
+    @ExceptionHandler(DemoLimitReachedException.class)
+    public ProblemDetail handleDemoLimitReached(DemoLimitReachedException ex) {
+        log.warn("Demo limit reached: {}", ex.getMessage());
+        return build(HttpStatus.CONFLICT, "Demo limit reached", "demo_limit_reached", ex.getMessage());
+    }
+
     @ExceptionHandler(PropertyReferenceException.class)
     public ProblemDetail handleInvalidSortProperty(PropertyReferenceException ex) {
         log.warn("Invalid sort property: {}", ex.getPropertyName());
