@@ -158,3 +158,26 @@ describe('LandingPage demo', () => {
     );
   });
 });
+
+describe('LandingPage without demo mode', () => {
+  beforeEach(() => {
+    document.cookie = 'XSRF-TOKEN=csrf';
+    vi.stubEnv('VITE_DEMO_MODE', 'false');
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    fetchMock.mockClear();
+  });
+
+  it('a visitor sees no sign up option on the landing page when demo mode is off', async () => {
+    renderLandingPage();
+
+    expect(
+      await screen.findByRole('link', { name: 'Login' })
+    ).toBeInTheDocument();
+    expect(screen.queryAllByText(/sign up/i)).toHaveLength(0);
+  });
+});
