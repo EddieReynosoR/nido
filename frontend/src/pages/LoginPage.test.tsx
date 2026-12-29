@@ -76,3 +76,29 @@ describe('LoginPage demo', () => {
     );
   });
 });
+
+describe('LoginPage without demo mode', () => {
+  beforeEach(() => {
+    document.cookie = 'XSRF-TOKEN=csrf';
+    vi.stubEnv('VITE_DEMO_MODE', 'false');
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    fetchMock.mockClear();
+  });
+
+  it('a visitor sees no sign up option on the login page when demo mode is off', async () => {
+    renderLoginPage();
+
+    expect(
+      await screen.findByRole('button', { name: 'Sign in' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/sign up/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/don't have an account/i)
+    ).not.toBeInTheDocument();
+  });
+});
