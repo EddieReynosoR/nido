@@ -66,8 +66,7 @@ public class NoteService {
                 resolveUniqueTitle(request.title(), request.spaceId(), request.topicId(), null) :
                 request.title());
         String content = noteContentMapper.toJsonString(request.content());
-        if (isDemo && content.getBytes(StandardCharsets.UTF_8).length > MAX_DEMO_NOTE_BYTES)
-            throw new DemoNoteTooLargeException("This note is too large for the demo, the limit is 100 KB");
+        requireDemoNoteSize(isDemo, content);
 
         entity.setContent(content);
         entity.setSpaceId(request.spaceId());
@@ -75,6 +74,11 @@ public class NoteService {
 
         noteRepository.save(entity);
         return NoteResponse.from(entity, request.content());
+    }
+
+    private void requireDemoNoteSize(boolean isDemo, String content) {
+        if (isDemo && content.getBytes(StandardCharsets.UTF_8).length > MAX_DEMO_NOTE_BYTES)
+            throw new DemoNoteTooLargeException("This note is too large for the demo, the limit is 100 KB");
     }
 
     private String resolveUniqueTitle(String name, UUID spaceId, UUID topicId, UUID noteId) {
@@ -99,7 +103,9 @@ public class NoteService {
         if (!note.getVersion().equals(request.version()))
             throw new NoteVersionConflictException(note.getVersion(), note.getUpdatedAt());
 
-        note.setContent(noteContentMapper.toJsonString(request.content()));
+        String content = noteContentMapper.toJsonString(request.content());
+        requireDemoNoteSize(userService.checkUserIsDemo(UUID.fromString(userId)).orElse(false), content);
+        note.setContent(content);
 
         noteRepository.saveAndFlush(note);
         return NoteContentResponse.from(note);

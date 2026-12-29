@@ -16,6 +16,7 @@ import java.util.List;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -210,5 +211,41 @@ class DemoLimitsTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$..[?(@.title == 'At the limit')]").isNotEmpty())
                 .andExpect(jsonPath("$..[?(@.title == 'Over the limit')]").isEmpty());
+    }
+
+    @Test
+    void aDemoCannotSaveNoteContentOver100Kb() throws Exception {
+        String demo = "Bearer " + JsonPath.read(mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        String spaceId = JsonPath.read(mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.content[0].spaceId");
+        String noteId = JsonPath.read(mockMvc.perform(post("/api/note/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Edited\",\"content\":[],\"isIntro\":false,\"spaceId\":\"" + spaceId + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.noteId");
+        String contentOfExactly100Kb = "[\"" + "a".repeat(102_396) + "\"]";
+        String contentOneByteOver = "[\"" + "b".repeat(102_397) + "\"]";
+        mockMvc.perform(patch("/api/note/{noteId}", noteId).with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":" + contentOfExactly100Kb + ",\"version\":0}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(patch("/api/note/{noteId}", noteId).with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":" + contentOneByteOver + ",\"version\":1}"))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(jsonPath("$.error").value("demo_note_too_large"))
+                .andExpect(jsonPath("$.error_description").value("This note is too large for the demo, the limit is 100 KB"));
+
+        mockMvc.perform(get("/api/note/{noteId}", noteId).header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.content[0]").value("a".repeat(102_396)));
     }
 }
