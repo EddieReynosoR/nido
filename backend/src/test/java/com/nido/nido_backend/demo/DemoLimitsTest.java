@@ -11,6 +11,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -50,5 +52,36 @@ class DemoLimitsTest {
         mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, demo))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(10));
+    }
+
+    @Test
+    void aDemoCannotCreateMoreThanFiftyTopicsAcrossItsSpaces() throws Exception {
+        String demo = "Bearer " + JsonPath.read(mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        List<String> spaceIds = JsonPath.read(mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.content[*].spaceId");
+        for (int i = 7; i <= 50; i++) {
+            mockMvc.perform(post("/api/topic/create").with(csrf())
+                            .header(HttpHeaders.AUTHORIZATION, demo)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"name\":\"Topic " + i + "\",\"color\":\"blue\",\"spaceId\":\"" + spaceIds.get(i % 3) + "\"}"))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(post("/api/topic/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Topic 51\",\"color\":\"blue\",\"spaceId\":\"" + spaceIds.get(0) + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("demo_limit_reached"))
+                .andExpect(jsonPath("$.error_description").value("This demo reached its limit of 50 topics"));
+
+        mockMvc.perform(get("/api/space/content").param("spaceId", spaceIds.get(0))
+                        .header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$..[?(@.name == 'Topic 48')]").isNotEmpty())
+                .andExpect(jsonPath("$..[?(@.name == 'Topic 51')]").isEmpty());
     }
 }
