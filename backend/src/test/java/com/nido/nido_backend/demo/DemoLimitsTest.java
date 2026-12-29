@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -114,5 +115,69 @@ class DemoLimitsTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$..[?(@.title == 'Note 48')]").isNotEmpty())
                 .andExpect(jsonPath("$..[?(@.title == 'Note 51')]").isEmpty());
+    }
+
+    @Test
+    void deletedSpacesTopicsAndNotesStillCountTowardTheDemoLimits() throws Exception {
+        String demo = "Bearer " + JsonPath.read(mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        List<String> spaceIds = JsonPath.read(mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.content[*].spaceId");
+        for (int i = 4; i <= 10; i++) {
+            mockMvc.perform(post("/api/space/create").with(csrf())
+                            .header(HttpHeaders.AUTHORIZATION, demo)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"name\":\"Space " + i + "\"}"))
+                    .andExpect(status().isOk());
+        }
+        String topicId = null;
+        for (int i = 7; i <= 50; i++) {
+            topicId = JsonPath.read(mockMvc.perform(post("/api/topic/create").with(csrf())
+                            .header(HttpHeaders.AUTHORIZATION, demo)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"name\":\"Topic " + i + "\",\"color\":\"blue\",\"spaceId\":\"" + spaceIds.get(0) + "\"}"))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(), "$.topicId");
+        }
+        String noteId = null;
+        for (int i = 4; i <= 50; i++) {
+            noteId = JsonPath.read(mockMvc.perform(post("/api/note/create").with(csrf())
+                            .header(HttpHeaders.AUTHORIZATION, demo)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"title\":\"Note " + i + "\",\"content\":[],\"isIntro\":false,\"spaceId\":\"" + spaceIds.get(0) + "\"}"))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(), "$.noteId");
+        }
+
+        mockMvc.perform(delete("/api/topic/delete/{topicId}", topicId).with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/note/{noteId}", noteId).with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/space/delete/{spaceId}", spaceIds.get(1)).with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/space/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Space 11\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("demo_limit_reached"));
+        mockMvc.perform(post("/api/topic/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Topic 51\",\"color\":\"blue\",\"spaceId\":\"" + spaceIds.get(0) + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("demo_limit_reached"));
+        mockMvc.perform(post("/api/note/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Note 51\",\"content\":[],\"isIntro\":false,\"spaceId\":\"" + spaceIds.get(0) + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("demo_limit_reached"));
     }
 }
