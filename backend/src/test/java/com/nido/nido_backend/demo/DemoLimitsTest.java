@@ -272,4 +272,53 @@ class DemoLimitsTest {
                 .andExpect(status().isContentTooLarge())
                 .andExpect(jsonPath("$.error").value("demo_note_too_large"));
     }
+
+    @Test
+    void aRegularAccountCanGoOverEveryDemoLimit() throws Exception {
+        mockMvc.perform(post("/auth/signup").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Regular\",\"lastName\":\"User\",\"email\":\"regular-limits@nido.test\",\"password\":\"password123\"}"))
+                .andExpect(status().isOk());
+        String regular = "Bearer " + JsonPath.read(mockMvc.perform(post("/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"regular-limits@nido.test\",\"password\":\"password123\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        String spaceId = null;
+        for (int i = 1; i <= 11; i++) {
+            spaceId = JsonPath.read(mockMvc.perform(post("/api/space/create").with(csrf())
+                            .header(HttpHeaders.AUTHORIZATION, regular)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"name\":\"Space " + i + "\"}"))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(), "$.spaceId");
+        }
+        for (int i = 1; i <= 51; i++) {
+            mockMvc.perform(post("/api/topic/create").with(csrf())
+                            .header(HttpHeaders.AUTHORIZATION, regular)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"name\":\"Topic " + i + "\",\"color\":\"blue\",\"spaceId\":\"" + spaceId + "\"}"))
+                    .andExpect(status().isOk());
+        }
+        for (int i = 1; i <= 50; i++) {
+            mockMvc.perform(post("/api/note/create").with(csrf())
+                            .header(HttpHeaders.AUTHORIZATION, regular)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"title\":\"Note " + i + "\",\"content\":[],\"isIntro\":false,\"spaceId\":\"" + spaceId + "\"}"))
+                    .andExpect(status().isOk());
+        }
+        String contentOver100Kb = "[\"" + "a".repeat(102_397) + "\"]";
+
+        String noteId = JsonPath.read(mockMvc.perform(post("/api/note/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, regular)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Note 51\",\"content\":" + contentOver100Kb + ",\"isIntro\":false,\"spaceId\":\"" + spaceId + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.noteId");
+        mockMvc.perform(patch("/api/note/{noteId}", noteId).with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, regular)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":" + contentOver100Kb + ",\"version\":0}"))
+                .andExpect(status().isOk());
+    }
 }
