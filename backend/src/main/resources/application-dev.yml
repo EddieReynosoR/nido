@@ -16,3 +16,6 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 demo:
   enabled: ${DEMO_ENABLED:true}
+
+signup:
+  enabled: true
