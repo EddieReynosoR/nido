@@ -13,6 +13,13 @@ import java.util.UUID;
 
 public interface NoteRepository extends JpaRepository<NoteEntity, UUID> {
     @Query("""
+        SELECT COUNT(n) FROM Note n
+            JOIN Space s ON n.spaceId = s.spaceId
+        WHERE s.userId = :userId
+        """)
+    long countByUserId(@Param("userId") UUID userId);
+
+    @Query("""
     SELECT n.title
         FROM Note n
     WHERE SUBSTRING(n.title, 1, LENGTH(:prefix)) = :prefix

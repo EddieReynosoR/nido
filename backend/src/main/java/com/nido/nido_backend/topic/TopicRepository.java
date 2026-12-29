@@ -12,6 +12,13 @@ import java.util.UUID;
 
 public interface TopicRepository extends JpaRepository<TopicEntity, UUID> {
     @Query("""
+        SELECT COUNT(t) FROM Topic t
+            JOIN Space s ON t.spaceId = s.spaceId
+        WHERE s.userId = :userId
+        """)
+    long countByUserId(@Param("userId") UUID userId);
+
+    @Query("""
     SELECT t.name
         FROM Topic t
     WHERE SUBSTRING(t.name, 1, LENGTH(:prefix)) = :prefix

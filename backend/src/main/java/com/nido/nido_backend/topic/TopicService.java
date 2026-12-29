@@ -1,6 +1,7 @@
 package com.nido.nido_backend.topic;
 
 import com.nido.nido_backend.note.NoteService;
+import com.nido.nido_backend.shared.exception.DemoLimitReachedException;
 import com.nido.nido_backend.spaces.SpaceEntity;
 import com.nido.nido_backend.spaces.SpaceService;
 import com.nido.nido_backend.shared.util.UniqueNames;
@@ -8,11 +9,14 @@ import com.nido.nido_backend.topic.dto.TopicRequest;
 import com.nido.nido_backend.topic.dto.TopicResponse;
 import com.nido.nido_backend.topic.dto.UpdateParentRequest;
 import com.nido.nido_backend.topic.dto.UpdateTopicRequest;
+import com.nido.nido_backend.user.UserService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.*;
+
+import static com.nido.nido_backend.shared.util.DemoLimits.MAX_DEMO_TOPICS;
 
 @Service
 public class TopicService {
@@ -23,11 +27,13 @@ public class TopicService {
     private final TopicRepository topicRepository;
     private final SpaceService spaceService;
     private final NoteService noteService;
+    private final UserService userService;
 
-    public TopicService(TopicRepository topicRepository, SpaceService spaceService, NoteService noteService) {
+    public TopicService(TopicRepository topicRepository, SpaceService spaceService, NoteService noteService, UserService userService) {
         this.topicRepository = topicRepository;
         this.spaceService = spaceService;
         this.noteService = noteService;
+        this.userService = userService;
     }
 
     @Transactional
@@ -45,6 +51,10 @@ public class TopicService {
                     space.getSpaceId(),
                     "Parent topic was not found");
         }
+
+        if (userService.lockIfDemo(userIdConverted)
+                && topicRepository.countByUserId(userIdConverted) >= MAX_DEMO_TOPICS)
+            throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_TOPICS + " topics");
 
         request = request.withName(resolveUniqueName(
                 request.name(),

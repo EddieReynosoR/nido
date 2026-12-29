@@ -2,16 +2,23 @@ package com.nido.nido_backend.note;
 
 import com.nido.nido_backend.note.dto.*;
 import com.nido.nido_backend.note.exception.NoteVersionConflictException;
+import com.nido.nido_backend.shared.exception.DemoLimitReachedException;
+import com.nido.nido_backend.shared.exception.DemoNoteTooLargeException;
 import com.nido.nido_backend.shared.util.NoteContentMapper;
 import com.nido.nido_backend.shared.util.UniqueNames;
 import com.nido.nido_backend.spaces.SpaceRepository;
 import com.nido.nido_backend.topic.TopicRepository;
+import com.nido.nido_backend.user.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.nido.nido_backend.shared.util.DemoLimits.MAX_DEMO_NOTES;
+import static com.nido.nido_backend.shared.util.DemoLimits.MAX_DEMO_NOTE_BYTES;
 
 @Service
 public class NoteService {
@@ -22,17 +29,21 @@ public class NoteService {
     private final NoteContentMapper noteContentMapper;
     private final TopicRepository topicRepository;
     private final SpaceRepository spaceRepository;
+    private final UserService userService;
 
-    public NoteService(NoteRepository noteRepository, NoteContentMapper noteContentMapper, TopicRepository topicRepository, SpaceRepository spaceRepository) {
+    public NoteService(NoteRepository noteRepository, NoteContentMapper noteContentMapper, TopicRepository topicRepository, SpaceRepository spaceRepository, UserService userService) {
         this.noteRepository = noteRepository;
         this.noteContentMapper = noteContentMapper;
         this.topicRepository = topicRepository;
         this.spaceRepository = spaceRepository;
+        this.userService = userService;
     }
 
     @Transactional
     public NoteResponse createNote(CreateNoteRequest request, String userId) {
-        spaceRepository.findBySpaceIdAndUserIdAndDeletedAtIsNull(request.spaceId(), UUID.fromString(userId))
+        UUID userIdConverted = UUID.fromString(userId);
+
+        spaceRepository.findBySpaceIdAndUserIdAndDeletedAtIsNull(request.spaceId(), userIdConverted)
                 .orElseThrow(() -> new NoSuchElementException("Space not found"));
 
         if (request.isIntro() && request.topicId() == null)
@@ -46,15 +57,28 @@ public class NoteService {
             entity.setTopicId(request.topicId());
         }
 
+        boolean isDemo = userService.lockIfDemo(userIdConverted);
+
+        if (isDemo && noteRepository.countByUserId(userIdConverted) >= MAX_DEMO_NOTES)
+            throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_NOTES + " notes");
+
         entity.setTitle(!request.isIntro() ?
                 resolveUniqueTitle(request.title(), request.spaceId(), request.topicId(), null) :
                 request.title());
-        entity.setContent(noteContentMapper.toJsonString(request.content()));
+        String content = noteContentMapper.toJsonString(request.content());
+        requireDemoNoteSize(isDemo, content);
+
+        entity.setContent(content);
         entity.setSpaceId(request.spaceId());
         entity.setIntro(request.isIntro());
 
         noteRepository.save(entity);
         return NoteResponse.from(entity, request.content());
+    }
+
+    private void requireDemoNoteSize(boolean isDemo, String content) {
+        if (isDemo && content.getBytes(StandardCharsets.UTF_8).length > MAX_DEMO_NOTE_BYTES)
+            throw new DemoNoteTooLargeException("This note is too large for the demo, the limit is 100 KB");
     }
 
     private String resolveUniqueTitle(String name, UUID spaceId, UUID topicId, UUID noteId) {
@@ -79,7 +103,9 @@ public class NoteService {
         if (!note.getVersion().equals(request.version()))
             throw new NoteVersionConflictException(note.getVersion(), note.getUpdatedAt());
 
-        note.setContent(noteContentMapper.toJsonString(request.content()));
+        String content = noteContentMapper.toJsonString(request.content());
+        requireDemoNoteSize(userService.checkUserIsDemo(UUID.fromString(userId)).orElse(false), content);
+        note.setContent(content);
 
         noteRepository.saveAndFlush(note);
         return NoteContentResponse.from(note);

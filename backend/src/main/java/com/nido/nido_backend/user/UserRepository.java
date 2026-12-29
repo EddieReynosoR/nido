@@ -1,9 +1,12 @@
 package com.nido.nido_backend.user;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 import java.time.Instant;
 import java.util.List;
@@ -38,6 +41,15 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
             AND u.deletedAt IS NULL
     """)
     Optional<Boolean> findIsDemoByUserId(@Param("userId") UUID userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT u FROM UserEntity u
+        WHERE u.userId = :userId
+            AND u.isDemo
+            AND u.deletedAt IS NULL
+    """)
+    Optional<UserEntity> lockDemoUser(@Param("userId") UUID userId);
 
     @Modifying
     @Query("""

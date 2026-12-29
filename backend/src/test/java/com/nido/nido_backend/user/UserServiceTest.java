@@ -197,7 +197,7 @@ class UserServiceTest {
     @Test
     void cleanupIsScheduledEveryHour() {
         ScheduledTask cleanup = scheduledTaskHolder.getScheduledTasks().stream()
-                .filter(task -> task.toString().contains("deleteSoftDeletedUsers"))
+                .filter(task -> task.toString().contains("deleteRemovedAndExpiredUsers"))
                 .findFirst()
                 .orElseThrow();
 

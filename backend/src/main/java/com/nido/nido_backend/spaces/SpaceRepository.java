@@ -17,6 +17,8 @@ public interface SpaceRepository extends JpaRepository<SpaceEntity, UUID> {
 
     boolean existsByUserIdAndSpaceIdAndDeletedAtIsNull(UUID userId, UUID spaceId);
 
+    long countByUserId(UUID userId);
+
     Page<SpaceEntity> findByUserIdAndDeletedAtIsNull(UUID userId, Pageable pageable);
 
     Optional<SpaceEntity> findBySpaceIdAndUserIdAndDeletedAtIsNull(UUID spaceId, UUID userId);
