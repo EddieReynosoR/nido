@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "spring.config.import=optional:file:.env[.properties]")
@@ -40,6 +42,27 @@ class SignupTest {
                     .andExpect(status().isNotFound());
 
             assertTrue(userRepository.findByEmail("signup-production@nido.test").isEmpty());
+        }
+    }
+
+    @Nested
+    @ActiveProfiles("dev")
+    class InDevelopment {
+
+        @Test
+        void signupInDevelopmentCreatesAnAccountThatCanLogInAndReturnsNoUserData() throws Exception {
+            mockMvc.perform(post("/auth/signup").with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"firstName\":\"Ana\",\"lastName\":\"Lopez\","
+                                    + "\"email\":\"signup-development@nido.test\",\"password\":\"password123\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(""));
+
+            mockMvc.perform(post("/auth/login").with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"email\":\"signup-development@nido.test\",\"password\":\"password123\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.accessToken").isNotEmpty());
         }
     }
 }

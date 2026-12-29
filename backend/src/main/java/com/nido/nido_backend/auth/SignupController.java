@@ -1,6 +1,5 @@
 package com.nido.nido_backend.auth;
 
-import com.nido.nido_backend.user.UserEntity;
 import com.nido.nido_backend.user.dto.RegisterUserRequest;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +20,9 @@ public class SignupController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<UserEntity> register(@RequestBody RegisterUserRequest registerUserRequest) {
-        UserEntity user = authService.signup(registerUserRequest);
+    public ResponseEntity<Void> register(@RequestBody RegisterUserRequest registerUserRequest) {
+        authService.signup(registerUserRequest);
 
-        return ResponseEntity.ok(user);
+        return ResponseEntity.ok().build();
     }
 }
