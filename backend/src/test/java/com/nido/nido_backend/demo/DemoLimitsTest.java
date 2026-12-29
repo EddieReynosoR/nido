@@ -180,4 +180,35 @@ class DemoLimitsTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("demo_limit_reached"));
     }
+
+    @Test
+    void aDemoCannotCreateANoteOver100Kb() throws Exception {
+        String demo = "Bearer " + JsonPath.read(mockMvc.perform(post("/auth/demo").with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        String spaceId = JsonPath.read(mockMvc.perform(get("/api/space").header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.content[0].spaceId");
+        String contentOfExactly100Kb = "[\"" + "a".repeat(102_396) + "\"]";
+        String contentOneByteOver = "[\"" + "a".repeat(102_397) + "\"]";
+        mockMvc.perform(post("/api/note/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"At the limit\",\"content\":" + contentOfExactly100Kb + ",\"isIntro\":false,\"spaceId\":\"" + spaceId + "\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/note/create").with(csrf())
+                        .header(HttpHeaders.AUTHORIZATION, demo)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Over the limit\",\"content\":" + contentOneByteOver + ",\"isIntro\":false,\"spaceId\":\"" + spaceId + "\"}"))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(jsonPath("$.error").value("demo_note_too_large"))
+                .andExpect(jsonPath("$.error_description").value("This note is too large for the demo, the limit is 100 KB"));
+
+        mockMvc.perform(get("/api/space/content").param("spaceId", spaceId)
+                        .header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$..[?(@.title == 'At the limit')]").isNotEmpty())
+                .andExpect(jsonPath("$..[?(@.title == 'Over the limit')]").isEmpty());
+    }
 }

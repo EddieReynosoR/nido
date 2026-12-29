@@ -3,6 +3,7 @@ package com.nido.nido_backend.note;
 import com.nido.nido_backend.note.dto.*;
 import com.nido.nido_backend.note.exception.NoteVersionConflictException;
 import com.nido.nido_backend.shared.exception.DemoLimitReachedException;
+import com.nido.nido_backend.shared.exception.DemoNoteTooLargeException;
 import com.nido.nido_backend.shared.util.NoteContentMapper;
 import com.nido.nido_backend.shared.util.UniqueNames;
 import com.nido.nido_backend.spaces.SpaceRepository;
@@ -11,11 +12,13 @@ import com.nido.nido_backend.user.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.nido.nido_backend.shared.util.DemoLimits.MAX_DEMO_NOTES;
+import static com.nido.nido_backend.shared.util.DemoLimits.MAX_DEMO_NOTE_BYTES;
 
 @Service
 public class NoteService {
@@ -40,8 +43,9 @@ public class NoteService {
     public NoteResponse createNote(CreateNoteRequest request, String userId) {
         UUID userIdConverted = UUID.fromString(userId);
 
-        if (userService.checkUserIsDemo(userIdConverted).orElse(false)
-                && noteRepository.countByUserId(userIdConverted) >= MAX_DEMO_NOTES)
+        boolean isDemo = userService.checkUserIsDemo(userIdConverted).orElse(false);
+
+        if (isDemo && noteRepository.countByUserId(userIdConverted) >= MAX_DEMO_NOTES)
             throw new DemoLimitReachedException("This demo reached its limit of " + MAX_DEMO_NOTES + " notes");
 
         spaceRepository.findBySpaceIdAndUserIdAndDeletedAtIsNull(request.spaceId(), userIdConverted)
@@ -61,7 +65,11 @@ public class NoteService {
         entity.setTitle(!request.isIntro() ?
                 resolveUniqueTitle(request.title(), request.spaceId(), request.topicId(), null) :
                 request.title());
-        entity.setContent(noteContentMapper.toJsonString(request.content()));
+        String content = noteContentMapper.toJsonString(request.content());
+        if (isDemo && content.getBytes(StandardCharsets.UTF_8).length > MAX_DEMO_NOTE_BYTES)
+            throw new DemoNoteTooLargeException("This note is too large for the demo, the limit is 100 KB");
+
+        entity.setContent(content);
         entity.setSpaceId(request.spaceId());
         entity.setIntro(request.isIntro());
 
