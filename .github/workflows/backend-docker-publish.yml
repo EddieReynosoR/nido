@@ -5,31 +5,85 @@ on:
     branches: [ master ]
     paths:
       - 'backend/**'
+      - '.github/workflows/backend-docker-publish.yml'
+
+concurrency:
+  group: backend-docker-publish
+  cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  build-and-push:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: nido_test
+          POSTGRES_USER: nido_test
+          POSTGRES_PASSWORD: nido_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nido_test -d nido_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Run the tests
+        working-directory: ./backend
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: nido_test
+          DB_USERNAME: nido_test
+          DB_PASSWORD: nido_test
+          SPRING_APPLICATION_JSON: '{"logging.level.org.springframework.security":"warn","logging.level.org.hibernate.SQL":"warn","logging.level.org.hibernate.orm.jdbc.bind":"warn"}'
+        run: |
+          JWT_SECRET="$(openssl rand -base64 48)"
+          export JWT_SECRET
+          ./mvnw -B test
+
+  build-and-push:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     permissions:
       contents: read
       packages: write
 
     steps:
-      - name: Checkout del código
+      - name: Check out the code
         uses: actions/checkout@v7
 
-      - name: Login en GitHub Container Registry
+      - name: Log in to GitHub Container Registry
         uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Generar tags y labels
+      - name: Generate tags and labels
         id: meta
         uses: docker/metadata-action@v6
         with:
@@ -38,7 +92,7 @@ jobs:
             type=raw,value=latest
             type=sha
 
-      - name: Build y push de la imagen
+      - name: Build and push the image
         uses: docker/build-push-action@v7
         with:
           context: ./backend
