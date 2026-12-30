@@ -79,8 +79,10 @@ nido/
 - 🛡️ **Per-user isolation** — every endpoint checks that the resource belongs to the
   authenticated user.
 - 🤖 **CI/CD** — every pull request runs the backend test suite, and it must pass before merging
-  into `master`. Only then does the pull request get an automated Claude Code review. Backend
-  changes that reach `master` are tested again before the Docker image is published to GHCR.
+  into `master`. Only then does the pull request get an automated Claude Code review. Dependabot
+  pull requests skip the review, and only run the tests when they update backend dependencies.
+  Backend changes that reach `master` are tested again before the Docker image is published to
+  GHCR.
 
 ## 🚀 Getting started
 
