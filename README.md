@@ -78,11 +78,11 @@ nido/
   validates the entities against it on startup (`ddl-auto: validate`).
 - 🛡️ **Per-user isolation** — every endpoint checks that the resource belongs to the
   authenticated user.
-- 🤖 **CI/CD** — every pull request runs the backend test suite, and it must pass before merging
-  into `master`. Only then does the pull request get an automated Claude Code review. Dependabot
-  pull requests skip the review, and only run the tests when they update backend dependencies.
-  Backend changes that reach `master` are tested again before the Docker image is published to
-  GHCR.
+- 🤖 **CI/CD** — every pull request runs the backend tests and the frontend tests and build, and
+  they must pass before merging into `master`. Only then does the pull request get an automated
+  Claude Code review. Dependabot pull requests skip the review, and only run the checks for the
+  side whose dependencies they update. Backend changes that reach `master` are tested again
+  before the Docker image is published to GHCR.
 
 ## 🚀 Getting started
 
