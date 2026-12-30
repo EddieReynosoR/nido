@@ -46,6 +46,21 @@ class SignupTest {
     }
 
     @Nested
+    class WithNoActiveProfile {
+
+        @Test
+        void signupWithNoActiveProfileIsRejectedAndCreatesNoAccount() throws Exception {
+            mockMvc.perform(post("/auth/signup").with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"firstName\":\"Ana\",\"lastName\":\"Lopez\","
+                                    + "\"email\":\"signup-no-profile@nido.test\",\"password\":\"password123\"}"))
+                    .andExpect(status().isNotFound());
+
+            assertTrue(userRepository.findByEmail("signup-no-profile@nido.test").isEmpty());
+        }
+    }
+
+    @Nested
     @ActiveProfiles("dev")
     class InDevelopment {
 
