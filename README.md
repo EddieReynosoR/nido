@@ -78,8 +78,9 @@ nido/
   validates the entities against it on startup (`ddl-auto: validate`).
 - 🛡️ **Per-user isolation** — every endpoint checks that the resource belongs to the
   authenticated user.
-- 🤖 **CI/CD** — the backend Docker image is built and published to GHCR on every push to
-  `master`, and pull requests get an automated Claude Code review.
+- 🤖 **CI/CD** — every backend change pushed to `master` runs the test suite, and the Docker
+  image is published to GHCR only if it passes. Pull requests get an automated Claude Code
+  review.
 
 ## 🚀 Getting started
 
