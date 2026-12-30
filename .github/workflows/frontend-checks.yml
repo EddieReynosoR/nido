@@ -1,0 +1,45 @@
+name: Frontend Checks
+
+on:
+  workflow_call:
+
+jobs:
+  test:
+    if: github.event.pull_request.user.login != 'dependabot[bot]' || startsWith(github.head_ref, 'dependabot/npm_and_yarn/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    defaults:
+      run:
+        working-directory: ./frontend
+
+    env:
+      VITE_API_URL: http://localhost:8080
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12.16.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install the dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run the tests
+        run: pnpm test
+
+      - name: Build the app
+        run: pnpm build
