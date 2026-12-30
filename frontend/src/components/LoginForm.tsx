@@ -133,8 +133,8 @@ export default function LoginForm() {
         </CardContent>
       </form>
 
-      <CardFooter className="justify-center">
-        {isDemoMode() ? (
+      {isDemoMode() && (
+        <CardFooter className="justify-center">
           <p className="text-sm text-muted-foreground">
             Want to try Nido?{' '}
             <button
@@ -147,18 +147,8 @@ export default function LoginForm() {
               {isStartingDemo ? 'Preparing your demo...' : 'Try the demo'}
             </button>
           </p>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Don&apos;t have an account?{' '}
-            <a
-              href="#"
-              className="font-medium text-foreground underline-offset-4 hover:underline"
-            >
-              Sign up
-            </a>
-          </p>
-        )}
-      </CardFooter>
+        </CardFooter>
+      )}
     </Card>
   );
 }

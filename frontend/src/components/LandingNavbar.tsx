@@ -18,7 +18,7 @@ export default function LandingNavbar() {
 
         <div className="flex items-center gap-4">
           <Link to="/login">Login</Link>
-          {isDemoMode() ? (
+          {isDemoMode() && (
             <Button
               className="cursor-pointer rounded-full px-5 font-medium"
               onClick={startDemo}
@@ -26,10 +26,6 @@ export default function LandingNavbar() {
             >
               {isStartingDemo && <Loader2 className="size-4 animate-spin" />}
               {isStartingDemo ? 'Preparing your demo...' : 'Try the demo'}
-            </Button>
-          ) : (
-            <Button className="rounded-full px-5 font-medium" asChild>
-              <Link to="/signup">Sign up</Link>
             </Button>
           )}
           <ThemeToogle />

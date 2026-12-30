@@ -1,4 +1,3 @@
-import { Link } from 'react-router';
 import { Button } from './ui/button';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/auth/AuthContext';
@@ -21,8 +20,8 @@ export default function LandingHero() {
         you can focus on learning, not searching.
       </p>
 
-      <div className="mt-8">
-        {isDemoMode() ? (
+      {isDemoMode() && (
+        <div className="mt-8">
           <Button
             size="lg"
             className="cursor-pointer rounded-full px-7 text-base font-medium"
@@ -32,16 +31,8 @@ export default function LandingHero() {
             {isStartingDemo && <Loader2 className="size-4 animate-spin" />}
             {isStartingDemo ? 'Preparing your demo...' : 'Try the demo'}
           </Button>
-        ) : (
-          <Button
-            size="lg"
-            className="rounded-full px-7 text-base font-medium"
-            asChild
-          >
-            <Link to="/signup">Sign up</Link>
-          </Button>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

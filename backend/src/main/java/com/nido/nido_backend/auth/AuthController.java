@@ -3,8 +3,6 @@ package com.nido.nido_backend.auth;
 import com.nido.nido_backend.auth.dto.TokensResponse;
 import com.nido.nido_backend.auth.dto.LoginRequest;
 import com.nido.nido_backend.refresh_token.dto.RefreshTokenDto;
-import com.nido.nido_backend.user.dto.RegisterUserRequest;
-import com.nido.nido_backend.user.UserEntity;
 import com.nido.nido_backend.refresh_token.RefreshTokenService;
 import com.nido.nido_backend.shared.util.CookieUtils;
 import org.springframework.http.HttpHeaders;
@@ -25,13 +23,6 @@ public class AuthController {
         this.authService = authService;
         this.refreshTokenService = refreshTokenService;
         this.cookieUtils = cookieUtils;
-    }
-
-    @PostMapping("/signup")
-    public ResponseEntity<UserEntity> register(@RequestBody RegisterUserRequest registerUserRequest) {
-        UserEntity user = authService.signup(registerUserRequest);
-
-        return ResponseEntity.ok(user);
     }
 
     @PostMapping("/login")
