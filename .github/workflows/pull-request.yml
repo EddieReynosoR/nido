@@ -14,8 +14,13 @@ jobs:
     permissions:
       contents: read
 
+  frontend-checks:
+    uses: ./.github/workflows/frontend-checks.yml
+    permissions:
+      contents: read
+
   claude-review:
-    needs: backend-tests
+    needs: [backend-tests, frontend-checks]
     if: |
       !github.event.pull_request.draft && 
       github.event.pull_request.head.repo.full_name == github.repository 
