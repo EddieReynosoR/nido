@@ -2,7 +2,7 @@ name: Build and Push Docker Image
 
 on:
   push:
-    branches: [ master ]
+    branches: [ master, 228-publish-the-backend-only-when-its-tests-pass ]
     paths:
       - 'backend/**'
       - '.github/workflows/backend-docker-publish.yml'
