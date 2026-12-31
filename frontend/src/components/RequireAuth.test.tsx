@@ -1,10 +1,18 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import GuestOnly from '@/components/GuestOnly';
 import RequireAuth from '@/components/RequireAuth';
 import { AuthProvider } from '@/context/auth/AuthContext';
 import QueryProviderContext from '@/context/QueryProviderContext';
+import { ApiError } from '@/lib/http';
+
+const refreshTokenAsync = vi.fn();
+
+vi.mock('@/api/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/auth')>()),
+  refresh: (...args: unknown[]) => refreshTokenAsync(...args),
+}));
 
 function renderApp(path: string) {
   const router = createMemoryRouter(
@@ -59,5 +67,42 @@ describe('RequireAuth without a session', () => {
     expect(await screen.findByText('Login screen')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
     expect(router.state.location.state.from.pathname).toBe('/notes/1');
+  });
+});
+
+describe('RequireAuth when a session ends', () => {
+  beforeEach(() => {
+    refreshTokenAsync.mockReset();
+    localStorage.clear();
+    localStorage.setItem('isAuthenticated', 'true');
+    document.cookie = 'XSRF-TOKEN=csrf';
+  });
+
+  it('shows login at the root when the session has expired', async () => {
+    refreshTokenAsync.mockRejectedValue(
+      new ApiError({ status: 401, code: 'refresh_token_expired' })
+    );
+
+    const router = renderApp('/');
+
+    expect(await screen.findByText('Login screen')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('shows login at the root when another tab logs out', async () => {
+    refreshTokenAsync.mockResolvedValue({ accessToken: 'access-token' });
+
+    const router = renderApp('/');
+    expect(await screen.findByText('App')).toBeInTheDocument();
+
+    act(() => {
+      localStorage.removeItem('isAuthenticated');
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'isAuthenticated', newValue: null })
+      );
+    });
+
+    expect(await screen.findByText('Login screen')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
   });
 });
