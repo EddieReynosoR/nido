@@ -159,18 +159,7 @@ export default function AppSidebar() {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="uppercase tracking-wide text-sidebar-foreground/40 select-none">
-            Favorites
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <p className="px-2 py-1.5 text-sm text-sidebar-foreground/40 group-data-[collapsible=icon]:hidden select-none">
-              No favorite folders
-            </p>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel className="uppercase tracking-wide text-sidebar-foreground/40 select-none">
+          <SidebarGroupLabel className="uppercase tracking-wide text-sidebar-foreground/60 dark:text-sidebar-foreground/40 select-none">
             Folders
           </SidebarGroupLabel>
           <SidebarGroupAction
@@ -196,7 +185,7 @@ export default function AppSidebar() {
               </SidebarMenu>
             ) : topicsError ? (
               <div className="mt-2 flex flex-col gap-1 px-2 py-1.5 group-data-[collapsible=icon]:hidden">
-                <p className="pl-0 px-2 py-1.5 text-sm text-sidebar-foreground/40 group-data-[collapsible=icon]:hidden select-none">
+                <p className="pl-0 px-2 py-1.5 text-sm text-sidebar-foreground/60 dark:text-sidebar-foreground/40 group-data-[collapsible=icon]:hidden select-none">
                   Couldn&apos;t load folders
                 </p>
                 <button
@@ -214,7 +203,7 @@ export default function AppSidebar() {
                 spaceId={activeSpace.spaceId}
               />
             ) : (
-              <p className="px-2 py-1.5 text-sm text-sidebar-foreground/40 group-data-[collapsible=icon]:hidden select-none">
+              <p className="px-2 py-1.5 text-sm text-sidebar-foreground/60 dark:text-sidebar-foreground/40 group-data-[collapsible=icon]:hidden select-none">
                 No folders
               </p>
             )}
